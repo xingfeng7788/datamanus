@@ -1,96 +1,134 @@
 import logging
 import os
+import asyncio
 from typing import Annotated
 from langchain_core.tools import tool
 from .decorators import log_io
-from src.config import (
-    VECTOR_DB_URL,
-    VECTOR_DB_API_KEY,
+from src.config.env import (
     GRAPH_DB_URL,
     GRAPH_DB_USER,
     GRAPH_DB_PASSWORD,
+    BASIC_API_KEY,
+    BASIC_BASE_URL,
+    BASIC_MODEL,
+    BASIC_EMBEDDING_MODEL, BASIC_RERRANK_MODEL,
 )
 
 logger = logging.getLogger(__name__)
 
-# Initialize clients lazily or handle connection errors gracefully
-def get_qdrant_client():
-    try:
-        from qdrant_client import QdrantClient
-        return QdrantClient(url=VECTOR_DB_URL, api_key=VECTOR_DB_API_KEY)
-    except ImportError:
-        logger.error("qdrant-client not installed.")
-        return None
-    except Exception as e:
-        logger.error(f"Failed to initialize Qdrant client: {e}")
-        return None
-
-def get_neo4j_driver():
-    try:
-        from neo4j import GraphDatabase
-        return GraphDatabase.driver(GRAPH_DB_URL, auth=(GRAPH_DB_USER, GRAPH_DB_PASSWORD))
-    except ImportError:
-        logger.error("neo4j not installed.")
-        return None
-    except Exception as e:
-        logger.error(f"Failed to initialize Neo4j driver: {e}")
-        return None
+try:
+    from graphiti_core import Graphiti
+    from graphiti_core.embedder import OpenAIEmbedderConfig, OpenAIEmbedder
+    from graphiti_core.llm_client.openai_generic_client import OpenAIGenericClient
+    from graphiti_core.llm_client import LLMConfig
+    from graphiti_core.search.search_config_recipes import NODE_HYBRID_SEARCH_RRF
+    from graphiti_core.cross_encoder.openai_reranker_client import OpenAIRerankerClient
+    from openai import AsyncOpenAI
+except ImportError:
+    logger.warning("graphiti-core not installed. Knowledge retrieval will be limited.")
+    Graphiti = None
 
 @tool
 @log_io
-def retrieve_knowledge_tool(
+async def retrieve_knowledge_tool(
     query: Annotated[str, "The query string to retrieve knowledge for."]
 ):
     """
-    Retrieve knowledge from Vector Database (semantic search) and Graph Database (relationship search).
+    Retrieve knowledge from the Knowledge Graph using Graphiti.
     Useful for finding business domain knowledge, definitions, or related entities.
     """
-    results = []
+    if Graphiti is None:
+        return "Error: graphiti-core is not installed."
     
-    # Vector DB Search
-    q_client = get_qdrant_client()
-    if q_client:
-        try:
-            from src.agents.llm import get_embeddings
-            embeddings = get_embeddings()
-            vector = embeddings.embed_query(query)
-            
-            # Assuming a collection name 'knowledge_base'
-            search_result = q_client.search(
-                collection_name="knowledge_base",
-                query_vector=vector,
-                limit=3
+    if not GRAPH_DB_URL or not GRAPH_DB_USER or not GRAPH_DB_PASSWORD:
+        return "Error: Graph DB credentials not configured."
+
+    # Configure Graphiti
+    llm_config = LLMConfig(
+        api_key=BASIC_API_KEY,
+        base_url=BASIC_BASE_URL,
+        model=BASIC_MODEL,
+    )
+    llm_client = OpenAIGenericClient(config=llm_config)
+
+    # 初始化 AsyncOpenAI 客户端并增加嵌入max_retries
+    openai_client = AsyncOpenAI(
+        api_key=BASIC_API_KEY,
+        base_url=BASIC_BASE_URL,
+        max_retries=10,
+    )
+    
+    embedding_llm_config = OpenAIEmbedderConfig(
+        api_key=BASIC_API_KEY,
+        base_url=BASIC_BASE_URL,
+        embedding_model=BASIC_EMBEDDING_MODEL
+    )
+    embedding_llm = OpenAIEmbedder(config=embedding_llm_config, client=openai_client)
+    
+    rerank_llm_config = LLMConfig(
+        api_key=BASIC_API_KEY,
+        base_url=BASIC_BASE_URL,
+        model=BASIC_RERRANK_MODEL,
+    )
+    rerank_client = OpenAIRerankerClient(
+        config=rerank_llm_config
+    )
+
+    graphiti = Graphiti(
+        GRAPH_DB_URL, 
+        GRAPH_DB_USER, 
+        GRAPH_DB_PASSWORD, 
+        llm_client=llm_client, 
+        embedder=embedding_llm,
+        cross_encoder=rerank_client,
+    )
+
+    results_text = []
+
+    try:
+        # 1. 执行结合语义相似性和 BM25 检索的混合搜索 默认返回top10
+        results = await graphiti.search(query)
+        
+        results_text.append(f"### 执行结合语义相似性和 BM25 检索的混合搜索 '{query}':")
+        if not results:
+            results_text.append("No results found.")
+        else:
+            for i, result in enumerate(results):
+                results_text.append(f"{i+1}. {result.fact}")
+
+        # 2. 使用排名靠前的搜索结果的UUID作为重排的中心节点
+        if results and len(results) > 0:
+            center_node_uuid = results[0].source_node_uuid
+            reranked_results = await graphiti.search(
+                query, center_node_uuid=center_node_uuid
             )
             
-            vector_data = [hit.payload.get("text", str(hit.payload)) for hit in search_result]
-            results.append(f"Vector DB Search: {vector_data}")
-        except Exception as e:
-            logger.error(f"Vector DB Search failed: {e}")
-            results.append(f"Vector DB Search Error: {e}")
-    else:
-        results.append("Vector DB Client not available.")
+            if reranked_results:
+                results_text.append(f"\n### Reranked Results (Center Node: {center_node_uuid}):")
+                for i, result in enumerate(reranked_results):
+                    results_text.append(f"{i+1}. {result.fact}")
 
-    # Graph DB Search
-    n_driver = get_neo4j_driver()
-    if n_driver:
-        try:
-            with n_driver.session() as session:
-                # A simple keyword match query or similar
-                cypher_query = """
-                MATCH (n)
-                WHERE n.name CONTAINS $query OR n.description CONTAINS $query
-                RETURN n.name AS name, n.description AS description, labels(n) AS labels
-                LIMIT 5
-                """
-                graph_result = session.run(cypher_query, query=query)
-                graph_data = [record.data() for record in graph_result]
-                results.append(f"Graph DB Search: {graph_data}")
-        except Exception as e:
-            logger.error(f"Graph DB Search failed: {e}")
-            results.append(f"Graph DB Search Error: {e}")
-        finally:
-            n_driver.close()
-    else:
-        results.append("Graph DB Driver not available.")
+        # 3. 使用节点搜索
+        node_search_config = NODE_HYBRID_SEARCH_RRF.model_copy(deep=True)
+        node_search_config.limit = 5
+        
+        node_search_results = await graphiti._search(
+            query=query,
+            config=node_search_config,
+        )
 
-    return "\n\n".join(results)
+        if node_search_results.nodes:
+            results_text.append(f"\n### Node Search Results:")
+            for node in node_search_results.nodes:
+                node_summary = node.summary[:200] + '...' if len(node.summary) > 200 else node.summary
+                results_text.append(f"- Name: {node.name}")
+                results_text.append(f"  Summary: {node_summary}")
+                results_text.append(f"  Labels: {', '.join(node.labels)}")
+
+        return "\n".join(results_text)
+
+    except Exception as e:
+        logger.error(f"Graphiti search failed: {e}", exc_info=True)
+        return f"Error retrieving knowledge: {e}"
+    finally:
+        await graphiti.close()

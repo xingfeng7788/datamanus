@@ -1,10 +1,11 @@
 import logging
 import json
 import os
-import time
+import asyncio
 from datetime import datetime, timezone
 from typing import Annotated
 
+from openai import AsyncOpenAI
 from graphiti_core.cross_encoder.openai_reranker_client import OpenAIRerankerClient
 from langchain_core.tools import tool
 from sqlalchemy import inspect
@@ -56,12 +57,22 @@ async def ingest_database_metadata_tool():
     )
     # llm_client = OpenAIClient(config=llm_config)
     llm_client = OpenAIGenericClient(config=llm_config, max_tokens=8192)
+
+    # Initialize AsyncOpenAI client with increased max_retries
+    openai_client = AsyncOpenAI(
+        api_key=BASIC_API_KEY,
+        base_url=BASIC_BASE_URL,
+        max_retries=10,
+    )
+
     embedding_llm_config = OpenAIEmbedderConfig(
         api_key=BASIC_API_KEY,
         base_url=BASIC_BASE_URL,
         embedding_model=BASIC_EMBEDDING_MODEL
     )
-    embedding_llm = OpenAIEmbedder(config=embedding_llm_config)
+    # Pass the custom client to OpenAIEmbedder
+    embedding_llm = OpenAIEmbedder(config=embedding_llm_config, client=openai_client)
+    
     rerank_llm_config = LLMConfig(
         api_key=BASIC_API_KEY,
         base_url=BASIC_BASE_URL,
@@ -97,7 +108,10 @@ async def ingest_database_metadata_tool():
                 'database_name': MYSQL_DATABASE,
                 'tables': table_names,
                 'db_type': 'MySQL',
-                'ingested_at': datetime.now().isoformat()
+                'ingested_at': datetime.now().isoformat(),
+                "related_tables": [],
+                "related_columns": [],
+                "related_types": [],
             },
             'type': EpisodeType.json,
             'description': 'Database Metadata'
@@ -161,7 +175,8 @@ async def ingest_database_metadata_tool():
                 source_description=episode['description'],
                 reference_time=datetime.now(timezone.utc),
             )
-            time.sleep(1)
+            # Add delay to avoid rate limits
+            await asyncio.sleep(1)
         
         return f"Successfully ingested metadata for {len(table_names)} tables with {len(episodes)} episodes."
 

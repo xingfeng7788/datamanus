@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 RESPONSE_FORMAT = "Response from {}:\n\n<response>\n{}\n</response>\n\n*Please execute the next step.*"
 
 
-def knowledge_node(state: State) -> Command[Literal["planner"]]:
+async def knowledge_node(state: State) -> Command[Literal["planner"]]:
     """Node for retrieving knowledge from Vector and Graph DBs before planning."""
     logger.info("Knowledge Retrieval node starting")
     
@@ -28,7 +28,7 @@ def knowledge_node(state: State) -> Command[Literal["planner"]]:
     # We'll use the last message content which is typically the user's request in this flow
     user_query = state["messages"][-1].content
     
-    knowledge_result = retrieve_knowledge_tool.invoke(user_query)
+    knowledge_result = await retrieve_knowledge_tool.ainvoke(user_query)
     
     logger.info("Knowledge retrieved")
     logger.debug(f"Knowledge content: {knowledge_result}")

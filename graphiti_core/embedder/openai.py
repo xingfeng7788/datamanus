@@ -19,6 +19,8 @@ from collections.abc import Iterable
 from openai import AsyncAzureOpenAI, AsyncOpenAI
 from openai.types import EmbeddingModel
 
+from graphiti_core.helpers import EMBEDDING_BATCH_SIZE
+
 from .client import EmbedderClient, EmbedderConfig
 
 DEFAULT_EMBEDDING_MODEL = 'text-embedding-3-small'
@@ -60,7 +62,13 @@ class OpenAIEmbedder(EmbedderClient):
         return result.data[0].embedding[: self.config.embedding_dim]
 
     async def create_batch(self, input_data_list: list[str]) -> list[list[float]]:
-        result = await self.client.embeddings.create(
-            input=input_data_list, model=self.config.embedding_model
-        )
-        return [embedding.embedding[: self.config.embedding_dim] for embedding in result.data]
+        all_embeddings = []
+        
+        for i in range(0, len(input_data_list), EMBEDDING_BATCH_SIZE):
+            batch = input_data_list[i:i + EMBEDDING_BATCH_SIZE]
+            result = await self.client.embeddings.create(
+                input=batch, model=self.config.embedding_model
+            )
+            all_embeddings.extend([embedding.embedding[: self.config.embedding_dim] for embedding in result.data])
+            
+        return all_embeddings

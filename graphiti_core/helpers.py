@@ -33,7 +33,8 @@ from graphiti_core.errors import GroupIdValidationError
 load_dotenv()
 
 USE_PARALLEL_RUNTIME = bool(os.getenv('USE_PARALLEL_RUNTIME', False))
-SEMAPHORE_LIMIT = int(os.getenv('SEMAPHORE_LIMIT', 20))
+SEMAPHORE_LIMIT = int(os.getenv('SEMAPHORE_LIMIT', 5))
+EMBEDDING_BATCH_SIZE = int(os.getenv('EMBEDDING_BATCH_SIZE', 20))
 DEFAULT_PAGE_LIMIT = 20
 
 

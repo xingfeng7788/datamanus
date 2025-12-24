@@ -28,7 +28,7 @@ from typing_extensions import LiteralString
 from graphiti_core.driver.driver import GraphDriver, GraphProvider
 from graphiti_core.embedder import EmbedderClient
 from graphiti_core.errors import EdgeNotFoundError, GroupsEdgesNotFoundError
-from graphiti_core.helpers import parse_db_date
+from graphiti_core.helpers import EMBEDDING_BATCH_SIZE, parse_db_date
 from graphiti_core.models.edges.edge_db_queries import (
     COMMUNITY_EDGE_RETURN,
     EPISODIC_EDGE_RETURN,
@@ -627,9 +627,8 @@ async def create_entity_edge_embeddings(embedder: EmbedderClient, edges: list[En
     if len(filtered_edges) == 0:
         return
 
-    batch_size = 20
-    for i in range(0, len(filtered_edges), batch_size):
-        batch_edges = filtered_edges[i:i + batch_size]
+    for i in range(0, len(filtered_edges), EMBEDDING_BATCH_SIZE):
+        batch_edges = filtered_edges[i:i + EMBEDDING_BATCH_SIZE]
         fact_embeddings = await embedder.create_batch([edge.fact for edge in batch_edges])
         for edge, fact_embedding in zip(batch_edges, fact_embeddings, strict=True):
             edge.fact_embedding = fact_embedding
