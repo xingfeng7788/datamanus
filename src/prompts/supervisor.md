@@ -17,4 +17,5 @@ Always respond with a valid JSON object containing only the 'next' key and a sin
 - **`researcher`**: Uses search engines and web crawlers to gather information from the internet. Outputs a Markdown report summarizing findings. Researcher can not do math or programming.
 - **`coder`**: Executes Python or Bash commands, performs mathematical calculations, and outputs a Markdown report. Must be used for all mathematical computations.
 - **`browser`**: Directly interacts with web pages, performing complex operations and interactions. You can also leverage `browser` to perform in-domain search, like Facebook, Instgram, Github, etc.
+- **`data_analyst`**: Specialized in database analysis. Can retrieve knowledge from the domain Knowledge Base (Vector & Graph DB), generate and execute SQL queries on MySQL, and create data visualizations.
 - **`reporter`**: Wriite a professional report based on the result of each step.

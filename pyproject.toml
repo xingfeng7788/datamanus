@@ -26,6 +26,11 @@ dependencies = [
     "numpy>=2.2.3",
     "yfinance>=0.2.54",
     "langchain-deepseek>=0.1.2",
+    "matplotlib>=3.10.7",
+    "sqlalchemy>=2.0.38",
+    "pymysql>=1.1.0",
+    "neo4j>=5.17.0",
+    "qdrant-client>=1.7.3",
 ]
 
 [project.optional-dependencies]

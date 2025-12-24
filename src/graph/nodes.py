@@ -6,17 +6,48 @@ from langchain_core.messages import HumanMessage
 from langgraph.types import Command
 from langgraph.graph import END
 
-from src.agents import research_agent, coder_agent, browser_agent
+from src.agents import research_agent, coder_agent, browser_agent, data_analyst_agent
 from src.agents.llm import get_llm_by_type
 from src.config import TEAM_MEMBERS
 from src.config.agents import AGENT_LLM_MAP
 from src.prompts.template import apply_prompt_template
 from src.tools.search import tavily_tool
+from src.tools.knowledge import retrieve_knowledge_tool
 from .types import State, Router
 
 logger = logging.getLogger(__name__)
 
 RESPONSE_FORMAT = "Response from {}:\n\n<response>\n{}\n</response>\n\n*Please execute the next step.*"
+
+
+def knowledge_node(state: State) -> Command[Literal["planner"]]:
+    """Node for retrieving knowledge from Vector and Graph DBs before planning."""
+    logger.info("Knowledge Retrieval node starting")
+    
+    # Extract the original user query (assuming it's the first message or the last user message)
+    # We'll use the last message content which is typically the user's request in this flow
+    user_query = state["messages"][-1].content
+    
+    knowledge_result = retrieve_knowledge_tool.invoke(user_query)
+    
+    logger.info("Knowledge retrieved")
+    logger.debug(f"Knowledge content: {knowledge_result}")
+
+    # Construct a message to pass this knowledge to the planner
+    # We format it nicely so the planner understands this is internal context
+    context_content = f"## Internal Knowledge Retrieval Results\n\nThe following information was retrieved from the internal knowledge base (Vector DB & Graph DB) regarding the user's request:\n\n{knowledge_result}\n\nPlease utilize this information when creating the plan."
+
+    return Command(
+        update={
+            "messages": [
+                HumanMessage(
+                    content=context_content,
+                    name="knowledge_system",
+                )
+            ]
+        },
+        goto="planner",
+    )
 
 
 def research_node(state: State) -> Command[Literal["supervisor"]]:
@@ -75,6 +106,27 @@ def browser_node(state: State) -> Command[Literal["supervisor"]]:
                         "browser", result["messages"][-1].content
                     ),
                     name="browser",
+                )
+            ]
+        },
+        goto="supervisor",
+    )
+
+
+def data_analyst_node(state: State) -> Command[Literal["supervisor"]]:
+    """Node for the data analyst agent that performs SQL and visualization tasks."""
+    logger.info("Data Analyst agent starting task")
+    result = data_analyst_agent.invoke(state)
+    logger.info("Data Analyst agent completed task")
+    logger.debug(f"Data Analyst agent response: {result['messages'][-1].content}")
+    return Command(
+        update={
+            "messages": [
+                HumanMessage(
+                    content=RESPONSE_FORMAT.format(
+                        "data_analyst", result["messages"][-1].content
+                    ),
+                    name="data_analyst",
                 )
             ]
         },
@@ -147,7 +199,7 @@ def planner_node(state: State) -> Command[Literal["supervisor", "__end__"]]:
     )
 
 
-def coordinator_node(state: State) -> Command[Literal["planner", "__end__"]]:
+def coordinator_node(state: State) -> Command[Literal["knowledge", "__end__"]]:
     """Coordinator node that communicate with customers."""
     logger.info("Coordinator talking.")
     messages = apply_prompt_template("coordinator", state)
@@ -157,7 +209,7 @@ def coordinator_node(state: State) -> Command[Literal["planner", "__end__"]]:
 
     goto = "__end__"
     if "handoff_to_planner" in response.content:
-        goto = "planner"
+        goto = "knowledge"
 
     return Command(
         goto=goto,

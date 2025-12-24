@@ -1,4 +1,4 @@
-from langchain_openai import ChatOpenAI
+from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from langchain_deepseek import ChatDeepSeek
 from typing import Optional
 
@@ -94,6 +94,17 @@ def get_llm_by_type(llm_type: LLMType) -> ChatOpenAI | ChatDeepSeek:
 
     _llm_cache[llm_type] = llm
     return llm
+
+
+def get_embeddings() -> OpenAIEmbeddings:
+    """
+    Get OpenAIEmbeddings instance.
+    """
+    return OpenAIEmbeddings(
+        model="text-embedding-3-small",
+        base_url=BASIC_BASE_URL,
+        api_key=BASIC_API_KEY,
+    )
 
 
 # Initialize LLMs for different purposes - now these will be cached

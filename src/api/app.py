@@ -5,9 +5,11 @@ FastAPI application for LangManus.
 import json
 import logging
 from typing import Dict, List, Any, Optional, Union
-
+from fastapi.responses import Response
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+import os
 from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 import asyncio
@@ -16,6 +18,7 @@ from typing import AsyncGenerator, Dict, List, Any
 from src.graph import build_graph
 from src.config import TEAM_MEMBERS
 from src.service.workflow_service import run_agent_workflow
+from src.tools import ingest_database_metadata_tool
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -35,6 +38,12 @@ app.add_middleware(
     allow_methods=["*"],  # Allows all methods
     allow_headers=["*"],  # Allows all headers
 )
+
+# Serve static files from the assets directory
+ASSETS_DIR = "assets"
+if not os.path.exists(ASSETS_DIR):
+    os.makedirs(ASSETS_DIR)
+app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 
 # Create the graph
 graph = build_graph()
@@ -67,6 +76,40 @@ class ChatRequest(BaseModel):
     search_before_planning: Optional[bool] = Field(
         False, description="Whether to search before planning"
     )
+
+
+@app.post("/api/ingest/metadata")
+async def ingest_metadata():
+    """
+    Endpoint to trigger ingestion of database metadata into the knowledge graph.
+    """
+    try:
+        logger.info("Starting metadata ingestion via API")
+        result = await ingest_database_metadata_tool.ainvoke({})
+        return {"status": "success", "message": result}
+    except Exception as e:
+        logger.error(f"Metadata ingestion failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/image")
+def get_workflow_image():
+    graph = build_graph()
+    graph = graph.get_graph()
+    from langchain_core.runnables.graph import CurveStyle
+    mermaid_syntax = graph.draw_mermaid(
+                curve_style=CurveStyle.LINEAR,
+                node_colors=None,
+                wrap_label_n_words=9,
+            )
+    from langchain_core.runnables.graph_mermaid import _render_mermaid_using_api
+    img = _render_mermaid_using_api(
+                mermaid_syntax=mermaid_syntax,
+                output_file_path=None,
+                background_color="white",
+            )
+    return Response(content=img, media_type="image/jpeg")
+
 
 
 @app.post("/api/chat/stream")
@@ -133,3 +176,5 @@ async def chat_endpoint(request: ChatRequest, req: Request):
     except Exception as e:
         logger.error(f"Error in chat endpoint: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+

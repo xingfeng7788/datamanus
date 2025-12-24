@@ -1,5 +1,6 @@
 import logging
 import functools
+import inspect
 from typing import Any, Callable, Type, TypeVar
 
 logger = logging.getLogger(__name__)
@@ -10,6 +11,7 @@ T = TypeVar("T")
 def log_io(func: Callable) -> Callable:
     """
     A decorator that logs the input parameters and output of a tool function.
+    Handles both synchronous and asynchronous functions.
 
     Args:
         func: The tool function to be decorated
@@ -18,24 +20,42 @@ def log_io(func: Callable) -> Callable:
         The wrapped function with input/output logging
     """
 
-    @functools.wraps(func)
-    def wrapper(*args: Any, **kwargs: Any) -> Any:
-        # Log input parameters
-        func_name = func.__name__
-        params = ", ".join(
-            [*(str(arg) for arg in args), *(f"{k}={v}" for k, v in kwargs.items())]
-        )
-        logger.debug(f"Tool {func_name} called with parameters: {params}")
+    if inspect.iscoroutinefunction(func):
+        @functools.wraps(func)
+        async def wrapper(*args: Any, **kwargs: Any) -> Any:
+            # Log input parameters
+            func_name = func.__name__
+            params = ", ".join(
+                [*(str(arg) for arg in args), *(f"{k}={v}" for k, v in kwargs.items())]
+            )
+            logger.debug(f"Tool {func_name} called with parameters: {params}")
 
-        # Execute the function
-        result = func(*args, **kwargs)
+            # Execute the function
+            result = await func(*args, **kwargs)
 
-        # Log the output
-        logger.debug(f"Tool {func_name} returned: {result}")
+            # Log the output
+            logger.debug(f"Tool {func_name} returned: {result}")
 
-        return result
+            return result
+        return wrapper
+    else:
+        @functools.wraps(func)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            # Log input parameters
+            func_name = func.__name__
+            params = ", ".join(
+                [*(str(arg) for arg in args), *(f"{k}={v}" for k, v in kwargs.items())]
+            )
+            logger.debug(f"Tool {func_name} called with parameters: {params}")
 
-    return wrapper
+            # Execute the function
+            result = func(*args, **kwargs)
+
+            # Log the output
+            logger.debug(f"Tool {func_name} returned: {result}")
+
+            return result
+        return wrapper
 
 
 class LoggedToolMixin:
@@ -53,6 +73,15 @@ class LoggedToolMixin:
         """Override _run method to add logging."""
         self._log_operation("_run", *args, **kwargs)
         result = super()._run(*args, **kwargs)
+        logger.debug(
+            f"Tool {self.__class__.__name__.replace('Logged', '')} returned: {result}"
+        )
+        return result
+
+    async def _arun(self, *args: Any, **kwargs: Any) -> Any:
+        """Override _arun method to add logging."""
+        self._log_operation("_arun", *args, **kwargs)
+        result = await super()._arun(*args, **kwargs)
         logger.debug(
             f"Tool {self.__class__.__name__.replace('Logged', '')} returned: {result}"
         )

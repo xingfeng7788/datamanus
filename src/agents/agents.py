@@ -7,6 +7,11 @@ from src.tools import (
     crawl_tool,
     python_repl_tool,
     tavily_tool,
+    execute_sql_tool,
+    list_tables_tool,
+    get_schema_tool,
+    create_plot_tool,
+    retrieve_knowledge_tool,
 )
 
 from .llm import get_llm_by_type
@@ -29,4 +34,10 @@ browser_agent = create_react_agent(
     get_llm_by_type(AGENT_LLM_MAP["browser"]),
     tools=[browser_tool],
     prompt=lambda state: apply_prompt_template("browser", state),
+)
+
+data_analyst_agent = create_react_agent(
+    get_llm_by_type(AGENT_LLM_MAP["data_analyst"]),
+    tools=[execute_sql_tool, list_tables_tool, get_schema_tool, create_plot_tool, retrieve_knowledge_tool],
+    prompt=lambda state: apply_prompt_template("data_analyst", state),
 )

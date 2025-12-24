@@ -9,6 +9,7 @@ from .nodes import (
     browser_node,
     reporter_node,
     planner_node,
+    data_analyst_node, knowledge_node,
 )
 
 
@@ -23,4 +24,6 @@ def build_graph():
     builder.add_node("coder", code_node)
     builder.add_node("browser", browser_node)
     builder.add_node("reporter", reporter_node)
+    builder.add_node("data_analyst", data_analyst_node)
+    builder.add_node("knowledge", knowledge_node)
     return builder.compile()
