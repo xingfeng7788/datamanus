@@ -17,7 +17,7 @@ from .types import State, Router
 
 logger = logging.getLogger(__name__)
 
-RESPONSE_FORMAT = "Response from {}:\n\n<response>\n{}\n</response>\n\n*Please execute the next step.*"
+RESPONSE_FORMAT = "来自 {} 的回复：\n\n<response>\n{}\n</response>\n\n*请执行下一步。*"
 
 
 async def knowledge_node(state: State) -> Command[Literal["planner"]]:
