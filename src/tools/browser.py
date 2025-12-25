@@ -3,17 +3,17 @@ import asyncio
 from pydantic import BaseModel, Field
 from typing import Optional, ClassVar, Type
 from langchain.tools import BaseTool
-from browser_use import AgentHistoryList, Browser, BrowserConfig
+from browser_use import AgentHistoryList, Browser
 from browser_use import Agent as BrowserAgent
 from src.tools.decorators import create_logged_tool
-from src.config import CHROME_INSTANCE_PATH
+from src.config import CHROME_INSTANCE_PATH, VL_MODEL, VL_BASE_URL, VL_API_KEY
 
 expected_browser = None
 
 # Use Chrome instance if specified
 if CHROME_INSTANCE_PATH:
     expected_browser = Browser(
-        config=BrowserConfig(chrome_instance_path=CHROME_INSTANCE_PATH)
+        executable_path=CHROME_INSTANCE_PATH
     )
 
 
@@ -34,7 +34,13 @@ class BrowserTool(BaseTool):
 
     def _run(self, instruction: str) -> str:
         """Run the browser task synchronously."""
-        from src.agents.llm import vl_llm
+        # from src.agents.llm import vl_llm
+        from browser_use.llm.openai.chat import ChatOpenAI
+        vl_llm = ChatOpenAI(
+            model=VL_MODEL,
+            base_url=VL_BASE_URL,
+            api_key=VL_API_KEY,
+        )
         self._agent = BrowserAgent(
             task=instruction,  # Will be set per request
             llm=vl_llm,
@@ -48,7 +54,7 @@ class BrowserTool(BaseTool):
                 return (
                     str(result)
                     if not isinstance(result, AgentHistoryList)
-                    else result.final_result
+                    else result.final_result()
                 )
             finally:
                 loop.close()
@@ -59,14 +65,14 @@ class BrowserTool(BaseTool):
         """Run the browser task asynchronously."""
         from src.agents.llm import vl_llm
         self._agent = BrowserAgent(
-            task=instruction, llm=vl_llm  # Will be set per request
+            task=instruction, llm=vl_llm, browser=expected_browser  # Will be set per request
         )
         try:
             result = await self._agent.run()
             return (
                 str(result)
                 if not isinstance(result, AgentHistoryList)
-                else result.final_result
+                else result.final_result()
             )
         except Exception as e:
             return f"Error executing browser task: {str(e)}"
