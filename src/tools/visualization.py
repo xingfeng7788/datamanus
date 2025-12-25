@@ -3,6 +3,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import io
 import os
+import platform
 from typing import Annotated
 from langchain_core.tools import tool
 from .decorators import log_io
@@ -10,6 +11,18 @@ from .decorators import log_io
 logger = logging.getLogger(__name__)
 
 ASSETS_DIR = "assets"
+
+def configure_fonts():
+    """Configure matplotlib fonts to support Chinese."""
+    system_name = platform.system()
+    if system_name == "Darwin":  # macOS
+        plt.rcParams['font.sans-serif'] = ['Arial Unicode MS', 'PingFang SC', 'Heiti TC', 'sans-serif']
+    elif system_name == "Windows":
+        plt.rcParams['font.sans-serif'] = ['SimHei', 'Microsoft YaHei', 'sans-serif']
+    else:  # Linux / Docker
+        plt.rcParams['font.sans-serif'] = ['WenQuanYi Micro Hei', 'SimHei', 'DejaVu Sans', 'sans-serif']
+    
+    plt.rcParams['axes.unicode_minus'] = False
 
 @tool
 @log_io
@@ -24,6 +37,8 @@ def create_plot_tool(
     """Create a plot from CSV data and save it to the assets directory. 
     Supported plot types: 'line', 'bar', 'scatter'."""
     try:
+        configure_fonts()
+        
         # Parse CSV data
         df = pd.read_csv(io.StringIO(data_csv))
         
