@@ -19,6 +19,7 @@ from src.graph import build_graph
 from src.config import TEAM_MEMBERS
 from src.service.workflow_service import run_agent_workflow
 from src.tools import ingest_database_metadata_tool
+from src.service.feedback_service import ingest_like_event
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -76,6 +77,28 @@ class ChatRequest(BaseModel):
     search_before_planning: Optional[bool] = Field(
         False, description="Whether to search before planning"
     )
+
+
+class LikeRequest(BaseModel):
+    message_id: str = Field(..., description="The ID of the message being liked")
+    question: str = Field(..., description="The user question associated with the answer")
+    answer: str = Field(..., description="The assistant answer being liked")
+
+
+@app.post("/api/feedback/like")
+async def like_message(request: LikeRequest):
+    """
+    Endpoint to process a 'like' on a message, ingesting it into the graph database.
+    """
+    try:
+        logger.info(f"Received like for message {request.message_id}")
+        result = await ingest_like_event(request.message_id, request.question, request.answer)
+        if result.get("status") == "error":
+            raise HTTPException(status_code=500, detail=result.get("message"))
+        return result
+    except Exception as e:
+        logger.error(f"Error processing like: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.post("/api/ingest/metadata")

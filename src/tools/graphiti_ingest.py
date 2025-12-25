@@ -42,53 +42,11 @@ async def ingest_database_metadata_tool():
     Ingest database metadata (tables, columns) into the Knowledge Graph using Graphiti.
     This reads the schema from the configured SQL database and writes to Neo4j.
     """
-    if Graphiti is None:
-        return "Error: graphiti-core is not installed."
-
-    if not GRAPH_DB_URL or not GRAPH_DB_USER or not GRAPH_DB_PASSWORD:
-        return "Error: Graph DB credentials not configured."
-
-    # Configure Graphiti
-    # Using BASIC_API_KEY for LLM, assuming it's compatible with OpenAI Client
-    llm_config = LLMConfig(
-        api_key=BASIC_API_KEY,
-        base_url=BASIC_BASE_URL,
-        model=BASIC_MODEL,
-    )
-    # llm_client = OpenAIClient(config=llm_config)
-    llm_client = OpenAIGenericClient(config=llm_config, max_tokens=8192)
-
-    # Initialize AsyncOpenAI client with increased max_retries
-    openai_client = AsyncOpenAI(
-        api_key=BASIC_API_KEY,
-        base_url=BASIC_BASE_URL,
-        max_retries=10,
-    )
-
-    embedding_llm_config = OpenAIEmbedderConfig(
-        api_key=BASIC_API_KEY,
-        base_url=BASIC_BASE_URL,
-        embedding_model=BASIC_EMBEDDING_MODEL
-    )
-    # Pass the custom client to OpenAIEmbedder
-    embedding_llm = OpenAIEmbedder(config=embedding_llm_config, client=openai_client)
+    from src.utils.graphiti_utils import get_graphiti_client
     
-    rerank_llm_config = LLMConfig(
-        api_key=BASIC_API_KEY,
-        base_url=BASIC_BASE_URL,
-        model="gte_rerank",
-    )
-    rerank_client = OpenAIRerankerClient(
-        config=rerank_llm_config
-    )
-    graphiti = Graphiti(
-        GRAPH_DB_URL, 
-        GRAPH_DB_USER, 
-        GRAPH_DB_PASSWORD, 
-        llm_client=llm_client, 
-        embedder=embedding_llm,
-        cross_encoder=rerank_client,
-    )
+    graphiti = get_graphiti_client()
+    if graphiti is None:
+        return "Error: Could not initialize Graphiti client (check logs for details)."
 
     try:
         inspector = inspect(engine)

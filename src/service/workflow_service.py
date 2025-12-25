@@ -24,7 +24,7 @@ graph = build_graph()
 
 # Cache for coordinator messages
 coordinator_cache = []
-MAX_CACHE_SIZE = 20
+MAX_CACHE_SIZE = 2
 
 
 async def run_agent_workflow(
@@ -55,7 +55,9 @@ async def run_agent_workflow(
     streaming_llm_agents = [*TEAM_MEMBERS, "planner", "coordinator"]
 
     # Reset coordinator cache at the start of each workflow
+    global coordinator_cache
     coordinator_cache = []
+    global is_handoff_case
     is_handoff_case = False
 
     # TODO: extract message content from object, specifically for on_chat_model_stream
@@ -140,10 +142,9 @@ async def run_agent_workflow(
                     if len(coordinator_cache) < MAX_CACHE_SIZE:
                         coordinator_cache.append(content)
                         cached_content = "".join(coordinator_cache)
-                        if cached_content.strip().startswith("handoff"):
+                        if cached_content.startswith("handoff"):
                             is_handoff_case = True
                             continue
-                        
                         if len(coordinator_cache) < MAX_CACHE_SIZE:
                             continue
                         # Send the cached message
@@ -154,9 +155,7 @@ async def run_agent_workflow(
                                 "delta": {"content": cached_content},
                             },
                         }
-                    elif is_handoff_case:
-                        continue
-                    else:
+                    elif not is_handoff_case:
                         # For other agents, send the message directly
                         ydata = {
                             "event": "message",
