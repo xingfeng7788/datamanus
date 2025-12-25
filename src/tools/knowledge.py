@@ -88,11 +88,10 @@ async def retrieve_knowledge_tool(
     try:
         # 1. 执行结合语义相似性和 BM25 检索的混合搜索 默认返回top10
         results = await graphiti.search(query)
-        
-        results_text.append(f"### 执行结合语义相似性和 BM25 检索的混合搜索 '{query}':")
         if not results:
             results_text.append("No results found.")
         else:
+            results_text.append(f"### 执行结合语义相似性和 BM25 检索的混合搜索: '{query}':")
             for i, result in enumerate(results):
                 results_text.append(f"{i+1}. {result.fact}")
 

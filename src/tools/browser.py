@@ -41,10 +41,21 @@ class BrowserTool(BaseTool):
             base_url=VL_BASE_URL,
             api_key=VL_API_KEY,
         )
+        extend_system_message = """
+
+        SKIP YOUTUBE ADS INSTRUCTIONS:
+        - To skip a Youtube ad, click the Skip button
+        - The Skip button is the button that says "Skip" and is usually located at the bottom of the video player
+        - You can also click the Skip button to skip the ad
+        PRIORITIZE gathering information before taking any action.
+        If you have been stuck on the same page for too long, try a different approach.
+        """
+
         self._agent = BrowserAgent(
             task=instruction,  # Will be set per request
             llm=vl_llm,
             browser=expected_browser,
+            extend_system_message=extend_system_message,
         )
         try:
             loop = asyncio.new_event_loop()
@@ -63,9 +74,24 @@ class BrowserTool(BaseTool):
 
     async def _arun(self, instruction: str) -> str:
         """Run the browser task asynchronously."""
-        from src.agents.llm import vl_llm
+        from browser_use.llm.openai.chat import ChatOpenAI
+        vl_llm = ChatOpenAI(
+            model=VL_MODEL,
+            base_url=VL_BASE_URL,
+            api_key=VL_API_KEY,
+        )
+        extend_system_message = """
+
+        SKIP YOUTUBE ADS INSTRUCTIONS:
+        - To skip a Youtube ad, click the Skip button
+        - The Skip button is the button that says "Skip" and is usually located at the bottom of the video player
+        - You can also click the Skip button to skip the ad
+        PRIORITIZE gathering information before taking any action.
+        If you have been stuck on the same page for too long, try a different approach.
+        """
         self._agent = BrowserAgent(
-            task=instruction, llm=vl_llm, browser=expected_browser  # Will be set per request
+            task=instruction, llm=vl_llm, browser=expected_browser,  # Will be set per request,
+            extend_system_message=extend_system_message
         )
         try:
             result = await self._agent.run()

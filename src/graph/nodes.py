@@ -22,6 +22,10 @@ RESPONSE_FORMAT = "来自 {} 的回复：\n\n<response>\n{}\n</response>\n\n*请
 
 async def knowledge_node(state: State) -> Command[Literal["planner"]]:
     """Node for retrieving knowledge from Vector and Graph DBs before planning."""
+    if state['search_before_planning']:
+        return Command(
+            goto="planner",
+        )
     logger.info("Knowledge Retrieval node starting")
     
     # Extract the original user query (assuming it's the first message or the last user message)
@@ -35,8 +39,9 @@ async def knowledge_node(state: State) -> Command[Literal["planner"]]:
 
     # Construct a message to pass this knowledge to the planner
     # We format it nicely so the planner understands this is internal context
-    context_content = f"## Internal Knowledge Retrieval Results\n\nThe following information was retrieved from the internal knowledge base (Vector DB & Graph DB) regarding the user's request:\n\n{knowledge_result}\n\nPlease utilize this information when creating the plan."
-
+    context_content = ""
+    if knowledge_result:
+        context_content = f"## Internal Knowledge Retrieval Results\n\nThe following information was retrieved from the internal knowledge base (Vector DB & Graph DB) regarding the user's request:\n\n{knowledge_result}\n\nPlease utilize this information when creating the plan."
     return Command(
         update={
             "messages": [

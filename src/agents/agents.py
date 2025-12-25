@@ -11,7 +11,7 @@ from src.tools import (
     list_tables_tool,
     get_schema_tool,
     create_plot_tool,
-    retrieve_knowledge_tool,
+    retrieve_knowledge_tool
 )
 
 from .llm import get_llm_by_type
