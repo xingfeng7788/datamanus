@@ -32,6 +32,7 @@ dependencies = [
     "pymysql>=1.1.0",
     "neo4j>=5.17.0",
     "qdrant-client>=1.7.3",
+    "sqlparse==0.5.5"
 ]
 
 [project.optional-dependencies]

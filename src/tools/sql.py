@@ -10,6 +10,7 @@ from src.config import (
     MYSQL_PASSWORD,
     MYSQL_DATABASE,
 )
+from ..utils.sql_parse import ParsedQuery
 
 logger = logging.getLogger(__name__)
 
@@ -24,18 +25,21 @@ engine = create_engine(CONNECTION_STRING)
 def execute_sql_tool(
     query: Annotated[str, "The SQL query to execute."]
 ):
-    """Execute a SQL query against the database and return the results."""
+    """Execute a SQL query against the database and return the results. Only read-only operations (SELECT, SHOW, DESCRIBE, EXPLAIN) are allowed."""
     logger.info(f"Executing SQL query: {query}")
+    parser = ParsedQuery(sql_statement=query)
+    if not parser.is_select():
+        return "Error: Only read-only operations (SELECT, SHOW, DESCRIBE, EXPLAIN) are allowed. INSERT, UPDATE, DELETE, and other modification operations are forbidden."
+
     try:
         with engine.connect() as connection:
             result = connection.execute(text(query))
-            if query.strip().upper().startswith("SELECT"):
+            if result.returns_rows:
                 columns = list(result.keys())
                 rows = [list(row) for row in result.fetchall()]
                 return f"Columns: {columns}\nRows: {rows}"
             else:
-                connection.commit()
-                return "Query executed successfully."
+                return "Query executed successfully, but no rows were returned."
     except Exception as e:
         logger.error(f"SQL Execution failed: {e}")
         return f"Error: {e}"
