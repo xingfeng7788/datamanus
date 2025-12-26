@@ -67,9 +67,6 @@ async def ingest_database_metadata_tool():
                 'tables': table_names,
                 'db_type': 'MySQL',
                 'ingested_at': datetime.now().isoformat(),
-                "related_tables": [],
-                "related_columns": [],
-                "related_types": [],
             },
             'type': EpisodeType.json,
             'description': 'Database Metadata'
