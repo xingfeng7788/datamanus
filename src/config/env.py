@@ -37,3 +37,4 @@ VECTOR_DB_API_KEY = os.getenv("VECTOR_DB_API_KEY", "")
 GRAPH_DB_URL = os.getenv("GRAPH_DB_URL", "bolt://localhost:7687")  # Example: Neo4j
 GRAPH_DB_USER = os.getenv("GRAPH_DB_USER", "neo4j")
 GRAPH_DB_PASSWORD = os.getenv("GRAPH_DB_PASSWORD", "password")
+LANGGRAPH_RECURSION_LIMIT = int(os.getenv("LANGGRAPH_RECURSION_LIMIT", '25'))

@@ -3,6 +3,8 @@ import json
 from copy import deepcopy
 from typing import Literal
 from langchain_core.messages import HumanMessage
+from langchain_core.runnables.config import (
+    RunnableConfig)
 from langgraph.types import Command
 from langgraph.graph import END
 
@@ -14,6 +16,7 @@ from src.prompts.template import apply_prompt_template
 from src.tools.search import tavily_tool
 from src.tools.knowledge import retrieve_knowledge_tool
 from .types import State, Router
+from ..config.env import LANGGRAPH_RECURSION_LIMIT
 
 logger = logging.getLogger(__name__)
 
@@ -121,7 +124,10 @@ def browser_node(state: State) -> Command[Literal["supervisor"]]:
 def data_analyst_node(state: State) -> Command[Literal["supervisor"]]:
     """Node for the data analyst agent that performs SQL and visualization tasks."""
     logger.info("Data Analyst agent starting task")
-    result = data_analyst_agent.invoke(state)
+    config = RunnableConfig(
+        recursion_limit=LANGGRAPH_RECURSION_LIMIT
+    )
+    result = data_analyst_agent.invoke(state, config=config)
     logger.info("Data Analyst agent completed task")
     logger.debug(f"Data Analyst agent response: {result['messages'][-1].content}")
     return Command(
