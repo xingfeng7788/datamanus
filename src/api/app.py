@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 import os
 from pydantic import BaseModel, Field
+from sqlalchemy import func
 from sse_starlette.sse import EventSourceResponse
 import asyncio
 from typing import AsyncGenerator, Dict, List, Any
@@ -22,8 +23,15 @@ from src.service.workflow_service import run_agent_workflow
 from src.tools import ingest_database_metadata_tool
 from src.service.feedback_service import ingest_like_event
 from src.api.auth import router as auth_router
-from src.database import engine, Base
-from src.models.user import User  # Ensure User is imported so it's registered with Base
+from src.api.history import router as history_router
+from src.database import engine, Base, get_db
+from src.models.user import User
+from src.models.chat import Conversation, Message, MessageRole
+from src.api.dependencies import get_current_user
+from fastapi import Depends
+from sqlalchemy.orm import Session
+import jwt
+from src.service.auth import SECRET_KEY, ALGORITHM
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -37,6 +45,7 @@ app = FastAPI(
 Base.metadata.create_all(bind=engine)
 
 app.include_router(auth_router)
+app.include_router(history_router)
 
 
 # Add CORS middleware
@@ -78,6 +87,7 @@ class ChatMessage(BaseModel):
 
 class ChatRequest(BaseModel):
     messages: List[ChatMessage] = Field(..., description="The conversation history")
+    conversation_id: Optional[int] = Field(None, description="The ID of the conversation")
     debug: Optional[bool] = Field(False, description="Whether to enable debug logging")
     deep_thinking_mode: Optional[bool] = Field(
         False, description="Whether to enable deep thinking mode"
@@ -144,18 +154,75 @@ def get_workflow_image():
 
 
 @app.post("/api/chat/stream")
-async def chat_endpoint(request: ChatRequest, req: Request):
+async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends(get_current_user)):
     """
     Chat endpoint for LangGraph invoke.
 
     Args:
         request: The chat request
         req: The FastAPI request object for connection state checking
+        user: The authenticated user
 
     Returns:
         The streamed response
     """
     try:
+        # Get DB session
+        # We manually manage this session to ensure it stays open during the async stream
+        # and is properly closed in the finally block.
+        db = next(get_db())
+        
+        # We already have the authenticated 'user' from the dependency.
+        # However, that 'user' object is attached to the session from the dependency.
+        # Since we are opening a new 'db' session here for the long-running stream,
+        # we can just use user.id.
+
+        # Handle Conversation
+        conversation_id = request.conversation_id
+        if conversation_id:
+            conversation = db.query(Conversation).filter(
+                Conversation.id == conversation_id, 
+                Conversation.user_id == user.id
+            ).first()
+            if not conversation:
+                 # If provided ID not found, create new.
+                 conversation = Conversation(user_id=user.id)
+                 db.add(conversation)
+                 db.commit()
+                 db.refresh(conversation)
+                 conversation_id = conversation.id
+            else:
+                 conversation.updated_at = func.now()
+                 db.commit()
+        else:
+            conversation = Conversation(user_id=user.id)
+            db.add(conversation)
+            db.commit()
+            db.refresh(conversation)
+            conversation_id = conversation.id
+
+        # Save User Message (the last one)
+        if request.messages:
+            last_msg = request.messages[-1]
+            if last_msg.role == "user":
+                # Check if it's string or list
+                content_to_save = last_msg.content
+                if isinstance(content_to_save, list):
+                    content_to_save = json.dumps([item.dict() for item in content_to_save])
+                
+                user_message = Message(
+                    conversation_id=conversation_id,
+                    role=MessageRole.USER,
+                    content=content_to_save
+                )
+                db.add(user_message)
+                
+                # Update title if it's the first message
+                if not conversation.title:
+                    conversation.title = content_to_save[:50] + "..." if isinstance(content_to_save, str) else "New Chat"
+                
+                db.commit()
+
         # Convert Pydantic models to dictionaries and normalize content format
         messages = []
         for msg in request.messages:
@@ -180,7 +247,17 @@ async def chat_endpoint(request: ChatRequest, req: Request):
             messages.append(message_dict)
 
         async def event_generator():
+            execution_events = []
+            report_content = ""
+            current_agent = None
+            
             try:
+                # Yield conversation_id first so frontend knows it
+                yield {
+                    "event": "metadata",
+                    "data": json.dumps({"conversation_id": conversation_id})
+                }
+
                 async for event in run_agent_workflow(
                     messages,
                     request.debug,
@@ -191,6 +268,34 @@ async def chat_endpoint(request: ChatRequest, req: Request):
                     if await req.is_disconnected():
                         logger.info("Client disconnected, stopping workflow")
                         break
+                    
+                    # Store event for execution log
+                    execution_events.append(event)
+
+                    # Track current agent to identify report content
+                    if event["event"] == "start_of_agent":
+                        current_agent = event["data"].get("agent_name")
+                    
+                    # Accumulate report content
+                    # We assume 'reporter' gives the final answer. 
+                    # Also 'coordinator' might give handoff message which is final answer.
+                    if event["event"] == "message":
+                         data = event["data"]
+                         if isinstance(data, dict):
+                             delta = data.get("delta", {})
+                             content = delta.get("content", "")
+                             if content:
+                                 # Heuristic: If reporter is speaking, it's the report.
+                                 if current_agent == "reporter":
+                                     report_content += content
+                                 # Also if coordinator is speaking, it might be the answer if it's not a tool call wrapper?
+                                 # In run_agent_workflow, coordinator sends 'handoff' messages or direct answers.
+                                 # Let's assume coordinator messages are also part of the "answer" if reporter didn't speak?
+                                 # Or maybe just capture everything from reporter.
+                                 elif current_agent == "coordinator":
+                                     # Coordinator might be chatting directly
+                                     report_content += content
+
                     yield {
                         "event": event["event"],
                         "data": json.dumps(event["data"], ensure_ascii=False),
@@ -198,6 +303,27 @@ async def chat_endpoint(request: ChatRequest, req: Request):
             except asyncio.CancelledError:
                 logger.info("Stream processing cancelled")
                 raise
+            except Exception as e:
+                logger.error(f"Error in stream processing: {e}")
+                raise
+            finally:
+                 if execution_events:
+                     try:
+                         # Check if conversation still exists (it should)
+                         # Add message
+                         assistant_message = Message(
+                            conversation_id=conversation_id,
+                            role=MessageRole.ASSISTANT,
+                            content=json.dumps(execution_events, ensure_ascii=False),
+                            report=report_content if report_content else None
+                         )
+                         db.add(assistant_message)
+                         db.commit()
+                     except Exception as e:
+                         logger.error(f"Failed to save assistant message: {e}")
+                         db.rollback()
+                 
+                 db.close()
 
         return EventSourceResponse(
             event_generator(),

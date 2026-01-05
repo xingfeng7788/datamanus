@@ -25,11 +25,16 @@ engine = create_engine(CONNECTION_STRING)
 def execute_sql_tool(
     query: Annotated[str, "The SQL query to execute."]
 ):
-    """Execute a SQL query against the database and return the results. Only read-only operations (SELECT, SHOW, DESCRIBE, EXPLAIN) are allowed."""
+    """Execute a SQL query against the database and return the results. Only read-only operations (SELECT, SHOW, DESCRIBE, EXPLAIN) are allowed. Please use LIMIT 100 by default for SELECT queries unless otherwise specified."""
     logger.info(f"Executing SQL query: {query}")
     parser = ParsedQuery(sql_statement=query)
     if not parser.is_select():
         return "Error: Only read-only operations (SELECT, SHOW, DESCRIBE, EXPLAIN) are allowed. INSERT, UPDATE, DELETE, and other modification operations are forbidden."
+
+    # Automatically apply LIMIT 100 if no limit is specified in a SELECT query
+    if parser.is_select() and parser.limit is None:
+        query = parser.set_or_update_query_limit(100)
+        logger.info(f"Applied default limit 100. New query: {query}")
 
     try:
         with engine.connect() as connection:
