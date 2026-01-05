@@ -13,6 +13,6 @@ agent_history.gif
 
 # Environment variables
 .env
-./llm_cache/cache.db
+/llm_cache/cache.db
 .idea/
 /assets/
