@@ -31,6 +31,12 @@ MYSQL_USER = os.getenv("MYSQL_USER", "root")
 MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "")
 MYSQL_DATABASE = os.getenv("MYSQL_DATABASE", "langmanus")
 
+META_MYSQL_HOST = os.getenv("META_MYSQL_HOST", "localhost")
+META_MYSQL_PORT = int(os.getenv("META_MYSQL_PORT", 3306))
+META_MYSQL_USER = os.getenv("META_MYSQL_USER", "root")
+META_MYSQL_PASSWORD = os.getenv("META_MYSQL_PASSWORD", "")
+META_MYSQL_DATABASE = os.getenv("META_MYSQL_DATABASE", "langmanus")
+
 # Knowledge Base configurations
 VECTOR_DB_URL = os.getenv("VECTOR_DB_URL", "http://localhost:6333")  # Example: Qdrant
 VECTOR_DB_API_KEY = os.getenv("VECTOR_DB_API_KEY", "")

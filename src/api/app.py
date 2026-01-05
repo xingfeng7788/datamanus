@@ -14,12 +14,16 @@ from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 import asyncio
 from typing import AsyncGenerator, Dict, List, Any
+from contextlib import asynccontextmanager
 
 from src.graph import build_graph
 from src.config import TEAM_MEMBERS
 from src.service.workflow_service import run_agent_workflow
 from src.tools import ingest_database_metadata_tool
 from src.service.feedback_service import ingest_like_event
+from src.api.auth import router as auth_router
+from src.database import engine, Base
+from src.models.user import User  # Ensure User is imported so it's registered with Base
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -30,6 +34,10 @@ app = FastAPI(
     description="API for LangManus LangGraph-based agent workflow",
     version="0.1.0",
 )
+Base.metadata.create_all(bind=engine)
+
+app.include_router(auth_router)
+
 
 # Add CORS middleware
 app.add_middleware(
