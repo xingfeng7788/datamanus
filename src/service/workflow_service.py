@@ -61,6 +61,7 @@ async def run_agent_workflow(
     is_handoff_case = False
 
     # TODO: extract message content from object, specifically for on_chat_model_stream
+    final_output = None
     async for event in graph.astream_events(
         {
             # Constants
@@ -87,6 +88,9 @@ async def run_agent_workflow(
             else str(metadata["langgraph_step"])
         )
         run_id = "" if (event.get("run_id") is None) else str(event["run_id"])
+
+        if kind == "on_chain_end" and data and "output" in data and isinstance(data["output"], dict) and "messages" in data["output"]:
+            final_output = data.get("output")
 
         if kind == "on_chain_start" and name in streaming_llm_agents:
             if name == "planner":
@@ -195,7 +199,21 @@ async def run_agent_workflow(
             continue
         yield ydata
 
-    if is_handoff_case:
+    # Always yield end_of_workflow if we have the final output (messages)
+    # This is crucial for the frontend to save the history state.
+    if final_output and "messages" in final_output:
+        yield {
+            "event": "end_of_workflow",
+            "data": {
+                "workflow_id": workflow_id,
+                "messages": [
+                    convert_message_to_dict(msg)
+                    for msg in final_output.get("messages", [])
+                ],
+            },
+        }
+    elif is_handoff_case:
+        # Fallback for handoff case if final_output wasn't captured correctly
         yield {
             "event": "end_of_workflow",
             "data": {
