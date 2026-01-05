@@ -221,8 +221,19 @@ def coordinator_node(state: State) -> Command[Literal["knowledge", "__end__"]]:
     goto = "__end__"
     if "handoff_to_planner" in response.content:
         goto = "knowledge"
+        return Command(
+            goto=goto,
+        )
 
     return Command(
+        update={
+            "messages": [
+                HumanMessage(
+                    content=response.content,
+                    name="coordinator",
+                )
+            ]
+        },
         goto=goto,
     )
 
