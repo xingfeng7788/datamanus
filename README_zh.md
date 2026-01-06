@@ -1,5 +1,12 @@
 # LangManus
 
+
+```shell
+mkdir -p ~/tmp/user-data-dir
+cp -r /Users/<username>/Library/Application\ Support/Google/Chrome/Default ~/tmp/user-data-dir/
+/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --remote-debugging-port=9222 --user-data-dir=/Users/<username>/tmp/user-data-dir/
+```
+
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 

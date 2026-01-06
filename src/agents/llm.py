@@ -1,5 +1,4 @@
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
-from langchain_deepseek import ChatDeepSeek
 from typing import Optional
 
 from src.config import (
@@ -38,33 +37,33 @@ def create_openai_llm(
     return ChatOpenAI(**llm_kwargs)
 
 
-def create_deepseek_llm(
-    model: str,
-    base_url: Optional[str] = None,
-    api_key: Optional[str] = None,
-    temperature: float = 0.0,
-    **kwargs,
-) -> ChatDeepSeek:
-    """
-    Create a ChatDeepSeek instance with the specified configuration
-    """
-    # Only include base_url in the arguments if it's not None or empty
-    llm_kwargs = {"model": model, "temperature": temperature, **kwargs}
-
-    if base_url:  # This will handle None or empty string
-        llm_kwargs["api_base"] = base_url
-
-    if api_key:  # This will handle None or empty string
-        llm_kwargs["api_key"] = api_key
-
-    return ChatDeepSeek(**llm_kwargs)
+# def create_deepseek_llm(
+#     model: str,
+#     base_url: Optional[str] = None,
+#     api_key: Optional[str] = None,
+#     temperature: float = 0.0,
+#     **kwargs,
+# ) -> ChatDeepSeek:
+#     """
+#     Create a ChatDeepSeek instance with the specified configuration
+#     """
+#     # Only include base_url in the arguments if it's not None or empty
+#     llm_kwargs = {"model": model, "temperature": temperature, **kwargs}
+#
+#     if base_url:  # This will handle None or empty string
+#         llm_kwargs["api_base"] = base_url
+#
+#     if api_key:  # This will handle None or empty string
+#         llm_kwargs["api_key"] = api_key
+#
+#     return ChatDeepSeek(**llm_kwargs)
 
 
 # Cache for LLM instances
-_llm_cache: dict[LLMType, ChatOpenAI | ChatDeepSeek] = {}
+_llm_cache: dict[LLMType, ChatOpenAI] = {}
 
 
-def get_llm_by_type(llm_type: LLMType) -> ChatOpenAI | ChatDeepSeek:
+def get_llm_by_type(llm_type: LLMType) -> ChatOpenAI:
     """
     Get LLM instance by type. Returns cached instance if available.
     """
@@ -72,7 +71,7 @@ def get_llm_by_type(llm_type: LLMType) -> ChatOpenAI | ChatDeepSeek:
         return _llm_cache[llm_type]
 
     if llm_type == "reasoning":
-        llm = create_deepseek_llm(
+        llm = create_openai_llm(
             model=REASONING_MODEL,
             base_url=REASONING_BASE_URL,
             api_key=REASONING_API_KEY,
@@ -94,17 +93,6 @@ def get_llm_by_type(llm_type: LLMType) -> ChatOpenAI | ChatDeepSeek:
 
     _llm_cache[llm_type] = llm
     return llm
-
-
-def get_embeddings() -> OpenAIEmbeddings:
-    """
-    Get OpenAIEmbeddings instance.
-    """
-    return OpenAIEmbeddings(
-        model="text-embedding-3-small",
-        base_url=BASIC_BASE_URL,
-        api_key=BASIC_API_KEY,
-    )
 
 
 # Initialize LLMs for different purposes - now these will be cached

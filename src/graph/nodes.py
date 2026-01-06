@@ -100,26 +100,50 @@ def code_node(state: State) -> Command[Literal["supervisor"]]:
     )
 
 
-def browser_node(state: State) -> Command[Literal["supervisor"]]:
-    """Node for the browser agent that performs web browsing tasks."""
-    logger.info("Browser agent starting task")
-    result = browser_agent.invoke(state)
-    logger.info("Browser agent completed task")
-    logger.debug(f"Browser agent response: {result['messages'][-1].content}")
+# def browser_node(state: State) -> Command[Literal["supervisor"]]:
+#     """Node for the browser agent that performs web browsing tasks."""
+#     logger.info("Browser agent starting task")
+#     result = browser_agent.invoke(state)
+#     logger.info("Browser agent completed task")
+#     logger.debug(f"Browser agent response: {result['messages'][-1].content}")
+#     return Command(
+#         update={
+#             "messages": [
+#                 HumanMessage(
+#                     content=RESPONSE_FORMAT.format(
+#                         "browser", result["messages"][-1].content
+#                     ),
+#                     name="browser",
+#                 )
+#             ]
+#         },
+#         goto="supervisor",
+#     )
+
+# --- 4. LangGraph Node 定义 ---
+async def browser_node(state: State) -> Command[Literal["supervisor"]]:
+    """Browser 代理节点"""
+    logging.info("Browser agent starting task")
+
+    # 关键：使用 ainvoke (异步调用)
+    result = await browser_agent.ainvoke(state)
+
+    logging.info("Browser agent completed task")
+
+    # 提取最后一条消息内容
+    last_msg_content = result["messages"][-1].content
+
     return Command(
         update={
             "messages": [
                 HumanMessage(
-                    content=RESPONSE_FORMAT.format(
-                        "browser", result["messages"][-1].content
-                    ),
+                    content=f"[Browser Result]\n{last_msg_content}",
                     name="browser",
                 )
             ]
         },
         goto="supervisor",
     )
-
 
 def data_analyst_node(state: State) -> Command[Literal["supervisor"]]:
     """Node for the data analyst agent that performs SQL and visualization tasks."""

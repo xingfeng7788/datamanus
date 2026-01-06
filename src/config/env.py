@@ -14,6 +14,7 @@ BASIC_MODEL = os.getenv("BASIC_MODEL", "gpt-4o")
 BASIC_BASE_URL = os.getenv("BASIC_BASE_URL")
 BASIC_API_KEY = os.getenv("BASIC_API_KEY")
 BASIC_EMBEDDING_MODEL = os.getenv("BASIC_EMBEDDING_MODEL")
+BASIC_EMBEDDING_DIMS = os.getenv("BASIC_EMBEDDING_DIMS")
 BASIC_RERRANK_MODEL = os.getenv("BASIC_RERRANK_MODEL")
 
 # Vision-language LLM configuration (for tasks requiring visual understanding)

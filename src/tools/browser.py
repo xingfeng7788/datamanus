@@ -1,108 +1,93 @@
 import asyncio
+import logging
+import os
+from datetime import datetime
+from typing import Type
 
+from browser_use.browser.browser import BrowserConfig
+from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
-from typing import Optional, ClassVar, Type
 from langchain.tools import BaseTool
-from browser_use import AgentHistoryList, Browser
+
 from browser_use import Agent as BrowserAgent
-from src.tools.decorators import create_logged_tool
-from src.config import CHROME_INSTANCE_PATH, VL_MODEL, VL_BASE_URL, VL_API_KEY
+from browser_use import Browser, AgentHistoryList
 
-expected_browser = None
+# 假设这些是从你的 src.config 导入的
+from src.config import CHROME_INSTANCE_PATH
+from src.config.env import BASIC_EMBEDDING_MODEL, BASIC_EMBEDDING_DIMS
 
-# Use Chrome instance if specified
-if CHROME_INSTANCE_PATH:
-    expected_browser = Browser(
-        executable_path=CHROME_INSTANCE_PATH
-    )
+logger = logging.getLogger(__name__)
 
 
+# --- 2. 浏览器工具封装 ---
 class BrowserUseInput(BaseModel):
-    """Input for WriteFileTool."""
+    instruction: str = Field(..., description="需要浏览器执行的自然语言指令，支持网页搜索、数据提取和交互操作")
 
-    instruction: str = Field(..., description="The instruction to use browser")
 
+browser_config = BrowserConfig(
+    headless=True,
+    # chrome_instance_path=CHROME_INSTANCE_PATH,
+)
 
 class BrowserTool(BaseTool):
-    name: ClassVar[str] = "browser"
-    args_schema: Type[BaseModel] = BrowserUseInput
-    description: ClassVar[str] = (
+    name: str = "browser"
+    description: str = (
         "Use this tool to interact with web browsers. Input should be a natural language description of what you want to do with the browser, such as 'Go to google.com and search for browser-use', or 'Navigate to Reddit and find the top post about AI'."
     )
-
-    _agent: Optional[BrowserAgent] = None
-
-    def _run(self, instruction: str) -> str:
-        """Run the browser task synchronously."""
-        # from src.agents.llm import vl_llm
-        from browser_use.llm.openai.chat import ChatOpenAI
-        vl_llm = ChatOpenAI(
-            model=VL_MODEL,
-            base_url=VL_BASE_URL,
-            api_key=VL_API_KEY,
-        )
-        extend_system_message = """
-
-        SKIP YOUTUBE ADS INSTRUCTIONS:
-        - To skip a Youtube ad, click the Skip button
-        - The Skip button is the button that says "Skip" and is usually located at the bottom of the video player
-        - You can also click the Skip button to skip the ad
-        PRIORITIZE gathering information before taking any action.
-        If you have been stuck on the same page for too long, try a different approach.
-        """
-
-        self._agent = BrowserAgent(
-            task=instruction,  # Will be set per request
-            llm=vl_llm,
-            browser=expected_browser,
-            extend_system_message=extend_system_message,
-        )
-        try:
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            try:
-                result = loop.run_until_complete(self._agent.run())
-                return (
-                    str(result)
-                    if not isinstance(result, AgentHistoryList)
-                    else result.final_result()
-                )
-            finally:
-                loop.close()
-        except Exception as e:
-            return f"Error executing browser task: {str(e)}"
+    args_schema: Type[BaseModel] = BrowserUseInput
 
     async def _arun(self, instruction: str) -> str:
-        """Run the browser task asynchronously."""
-        from browser_use.llm.openai.chat import ChatOpenAI
-        vl_llm = ChatOpenAI(
-            model=VL_MODEL,
-            base_url=VL_BASE_URL,
-            api_key=VL_API_KEY,
-        )
-        extend_system_message = """
-
-        SKIP YOUTUBE ADS INSTRUCTIONS:
-        - To skip a Youtube ad, click the Skip button
-        - The Skip button is the button that says "Skip" and is usually located at the bottom of the video player
-        - You can also click the Skip button to skip the ad
-        PRIORITIZE gathering information before taking any action.
-        If you have been stuck on the same page for too long, try a different approach.
-        """
-        self._agent = BrowserAgent(
-            task=instruction, llm=vl_llm, browser=expected_browser,  # Will be set per request,
-            extend_system_message=extend_system_message
-        )
+        """异步执行浏览器任务，这是 LangGraph 调用的首选路径"""
+        # 每次任务创建一个新的 Browser 实例，确保 Session 隔离和 CDP 连接新鲜
+        browser = Browser(browser_config)
+        
         try:
-            result = await self._agent.run()
+            logger.info(f"Starting browser task: {instruction}")
+            
+            from src.agents.llm import vl_llm, basic_llm
+
+            extend_system_message = """
+                SKIP YOUTUBE ADS INSTRUCTIONS:
+                - To skip a Youtube ad, click the Skip button
+                - The Skip button is the button that says "Skip" and is usually located at the bottom of the video player
+                - You can also click the Skip button to skip the ad
+                PRIORITIZE gathering information before taking any action.
+                If you have been stuck on the same page for too long, try a different approach.
+            """
+            agent = BrowserAgent(
+                task=instruction,
+                llm=vl_llm,
+                browser=browser,
+            )
+
+            result = await agent.run()
+
             return (
                 str(result)
                 if not isinstance(result, AgentHistoryList)
-                else result.final_result()
+                else result.final_result
             )
+            
         except Exception as e:
-            return f"Error executing browser task: {str(e)}"
+            logger.error(f"Browser tool execution failed: {e}", exc_info=True)
+            return f"浏览器工具执行出错: {str(e)}"
+        finally:
+            # --- 优化4: 安全清理 ---
+            if browser:
+                try:
+                    await browser.close()
+                except Exception as e:
+                    logger.error(f"Error closing browser instance: {e}")
+
+    def _run(self, instruction: str) -> str:
+        """同步回退方法"""
+        try:
+            loop = asyncio.get_event_loop()
+        except RuntimeError:
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+        return loop.run_until_complete(self._arun(instruction))
 
 
-BrowserTool = create_logged_tool(BrowserTool)
+# 实例化工具
 browser_tool = BrowserTool()
