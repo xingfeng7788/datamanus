@@ -124,9 +124,11 @@ def code_node(state: State) -> Command[Literal["supervisor"]]:
 async def browser_node(state: State) -> Command[Literal["supervisor"]]:
     """Browser 代理节点"""
     logging.info("Browser agent starting task")
-
+    config = RunnableConfig(
+        recursion_limit=LANGGRAPH_RECURSION_LIMIT
+    )
     # 关键：使用 ainvoke (异步调用)
-    result = await browser_agent.ainvoke(state)
+    result = await browser_agent.ainvoke(state, config)
 
     logging.info("Browser agent completed task")
 
