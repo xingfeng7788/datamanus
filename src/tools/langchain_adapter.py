@@ -89,7 +89,7 @@ class OpenManusToolWrapper(BaseTool):
                 output_str = str(result.output)
 
             # BrowserUseTool 用于附加状态的特殊处理
-            if self.name == "browser" and hasattr(self.openmanus_tool, "get_current_state"):
+            if self.name == "browser_use" and hasattr(self.openmanus_tool, "get_current_state"):
                 try:
                     state_res = await self.openmanus_tool.get_current_state()
                     if state_res and not state_res.error:

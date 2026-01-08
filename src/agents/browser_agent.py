@@ -1,17 +1,22 @@
-from typing import List, Optional
-from pydantic import PrivateAttr
+from typing import List, Optional, Any, Sequence
+from pydantic import Field, PrivateAttr
 
 from langchain_openai import ChatOpenAI
 from langchain_core.tools import BaseTool
+from langchain_core.messages import HumanMessage, BaseMessage
 from langgraph.prebuilt import create_react_agent
 from langgraph.graph.graph import CompiledGraph
 
 from app.agent.base import BaseAgent
 from app.config import config
+# from app.tool.python_execute import PythonExecute
 from app.tool.browser_use_tool import BrowserUseTool
+# from app.tool.str_replace_editor import StrReplaceEditor
+# from app.tool.ask_human import AskHuman
+# from app.tool.terminate import Terminate
+# from app.tool.tool_collection import ToolCollection
 from app.logger import logger
 from src.tools.langchain_adapter import wrap_openmanus_tool
-from src.prompts import apply_prompt_template
 
 
 class BrowserAgent(BaseAgent):
@@ -20,12 +25,11 @@ class BrowserAgent(BaseAgent):
 
     This agent can navigate web pages, interact with elements, fill forms,
     extract content, and perform other browser-based actions to accomplish tasks.
-    It returns a CompiledGraph to be fully compatible with create_react_agent usage patterns.
     """
 
     name: str = "browser"
     description: str = "A browser agent that can control a browser to accomplish tasks"
-    
+    # We use PrivateAttr to store things that are not Pydantic fields
     _graph: CompiledGraph = PrivateAttr()
     _tools: List[BaseTool] = PrivateAttr()
     _model: ChatOpenAI = PrivateAttr()
@@ -41,13 +45,22 @@ class BrowserAgent(BaseAgent):
         openmanus_tools = [
             BrowserUseTool(),
         ]
-        
+
         self._tools = [wrap_openmanus_tool(t) for t in openmanus_tools]
-        
+
         # 2. Setup Model
         # Use default LLM config
+        llm_config = config.llm.get("default", {})
+        # If it's a dict (from config.llm dict), we use it directly
+        # LLMSettings in config.py is a Pydantic model, but config.llm returns Dict[str, LLMSettings]
+        # Wait, config.llm is Dict[str, LLMSettings].
+        # Let's check config.py usage in llm.py
+
+        # In llm.py: llm_config = llm_config.get(config_name, llm_config["default"])
+        # So we can access fields directly
+
         default_config = config.llm.get("default")
-        
+
         self._model = ChatOpenAI(
             model=default_config.model,
             api_key=default_config.api_key,
@@ -57,16 +70,16 @@ class BrowserAgent(BaseAgent):
         )
 
         # 3. Create Agent
-        # Pass the system prompt function if needed, or just create standard react agent
-        self._graph = create_react_agent(
-            self._model, 
-            self._tools,
-            prompt=lambda state: apply_prompt_template("browser", state)
-        )
+        self._graph = create_react_agent(self._model, self._tools)
         logger.info(f"Initialized LangGraph agent with {len(self._tools)} tools")
 
     async def step(self) -> str:
-        raise NotImplementedError("LangGraphAgent manages its own loop via the graph")
+        """
+        BaseAgent requires step(), but LangGraph manages the loop.
+        We will override run() instead, so this might not be called if we implement run().
+        But to be safe and compatible with BaseAgent structure:
+        """
+        raise NotImplementedError("LangGraphAgent manages its own loop in run()")
 
     async def cleanup(self):
         """Clean up resources used by the agent's tools."""
@@ -82,23 +95,27 @@ class BrowserAgent(BaseAgent):
                         logger.error(f"🚨 Error cleaning up tool '{tool.name}': {e}", exc_info=True)
         logger.info(f"✨ Cleanup complete for agent '{self.name}'.")
 
-    # To be compatible with create_react_agent return type (CompiledGraph),
-    # we make this class act like one or provide access to it.
-    # However, since this class inherits from BaseAgent (Pydantic model),
-    # it cannot inherit from CompiledGraph directly.
-    # The user asked to "return CompiledGraph agent". 
-    # If the intention is to use this class INSTANCE as the agent in the graph,
-    # we should expose the graph's invoke/ainvoke methods.
-    
-    async def ainvoke(self, input: dict, config: Optional[dict] = None, **kwargs):
-        """Proxy ainvoke to the internal graph."""
-        return await self._graph.ainvoke(input, config, **kwargs)
+    async def run(self, instruction: Optional[str] = None) -> str:
+        """Execute the agent using LangGraph."""
+        if not instruction:
+            return "No request provided"
 
-    def invoke(self, input: dict, config: Optional[dict] = None, **kwargs):
-        """Proxy invoke to the internal graph."""
-        return self._graph.invoke(input, config, **kwargs)
-        
-    @property
-    def graph(self) -> CompiledGraph:
-        """Access the underlying compiled graph."""
-        return self._graph
+        logger.info(f"LangGraphAgent starting with request: {instruction}")
+
+        inputs = {"messages": [HumanMessage(content=instruction)]}
+
+        final_state = await self._graph.ainvoke(inputs)
+
+        messages: List[BaseMessage] = final_state.get("messages", [])
+        if not messages:
+            return "No response from agent"
+
+        # Get the last message
+        last_msg = messages[-1]
+
+        # Log the conversation history for debugging
+        for msg in messages:
+            logger.debug(f"[{msg.type}] {msg.content}")
+
+        return last_msg.content
+
