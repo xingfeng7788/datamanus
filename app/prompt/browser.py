@@ -68,6 +68,8 @@ Common action sequences:
 9. Extraction:
 - If your task is to find information - call extract_content on the specific pages to get and store the information.
 Your responses must be always JSON with the specified format.
+# Notes
+- Always use the same language as the initial question.
 """
 
 NEXT_STEP_PROMPT = """
@@ -91,4 +93,7 @@ Consider both what's visible and what might be beyond the current viewport.
 Be methodical - remember your progress and what you've learned so far.
 
 If you want to stop the interaction at any point, use the `terminate` tool/function call.
+
+# Notes
+- Always use the same language as the initial question.
 """

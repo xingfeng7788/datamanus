@@ -389,6 +389,8 @@ Extraction goal: {goal}
 
 Page content:
 {content[:max_content_length]}
+# Notes
+- Always use the same language as the initial question.
 """
                     messages = [{"role": "system", "content": prompt}]
 
