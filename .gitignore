@@ -16,3 +16,5 @@ agent_history.gif
 /llm_cache/cache.db
 .idea/
 /assets/
+/logs/
+/tests/

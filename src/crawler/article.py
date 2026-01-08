@@ -7,15 +7,20 @@ from markdownify import markdownify as md
 class Article:
     url: str
 
-    def __init__(self, title: str, html_content: str):
+    def __init__(self, title: str, html_content: str, markdown_content: str = ""):
         self.title = title
         self.html_content = html_content
+        self.markdown_content = markdown_content
 
     def to_markdown(self, including_title: bool = True) -> str:
         markdown = ""
-        if including_title:
+        if including_title and self.title:
             markdown += f"# {self.title}\n\n"
-        markdown += md(self.html_content)
+        
+        if self.markdown_content:
+            markdown += self.markdown_content
+        else:
+            markdown += md(self.html_content)
         return markdown
 
     def to_message(self) -> list[dict]:

@@ -1,6 +1,8 @@
+import os
 import sys
 
 from .article import Article
+from .firecrawl_client import FirecrawlClient
 from .jina_client import JinaClient
 from .readability_extractor import ReadabilityExtractor
 
@@ -11,7 +13,16 @@ class Crawler:
         # articles from HTML, convert them to markdown, and split
         # them into text and image blocks for one single and unified
         # LLM message.
-        #
+        
+        provider = os.getenv("CRAWLER_PROVIDER", "jina")
+        
+        if provider == "firecrawl":
+            firecrawl_client = FirecrawlClient()
+            markdown = firecrawl_client.crawl(url)
+            article = Article(title="", html_content="", markdown_content=markdown)
+            article.url = url
+            return article
+        
         # Jina is not the best crawler on readability, however it's
         # much easier and free to use.
         #
