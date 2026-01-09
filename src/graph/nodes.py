@@ -8,7 +8,7 @@ from langchain_core.runnables.config import (
 from langgraph.types import Command
 from langgraph.graph import END
 
-from src.agents import research_agent, coder_agent, browser_agent, data_analyst_agent
+from src.agents import research_agent, coder_agent, browser_agent, data_analyst_agent, vision_agent
 from src.agents.llm import get_llm_by_type
 from src.config import TEAM_MEMBERS
 from src.config.agents import AGENT_LLM_MAP
@@ -34,6 +34,12 @@ async def knowledge_node(state: State) -> Command[Literal["planner"]]:
     # Extract the original user query (assuming it's the first message or the last user message)
     # We'll use the last message content which is typically the user's request in this flow
     user_query = state["messages"][-1].content
+    
+    # Handle multimodal content (list of items)
+    if isinstance(user_query, list):
+        # Extract text parts only
+        text_parts = [item["text"] for item in user_query if item.get("type") == "text"]
+        user_query = " ".join(text_parts)
     
     knowledge_result = await retrieve_knowledge_tool.ainvoke(user_query)
     
@@ -171,6 +177,30 @@ def data_analyst_node(state: State) -> Command[Literal["supervisor"]]:
     )
 
 
+def vision_node(state: State) -> Command[Literal["supervisor"]]:
+    """Node for the vision agent that performs visual tasks."""
+    logger.info("Vision agent starting task")
+    config = RunnableConfig(
+        recursion_limit=LANGGRAPH_RECURSION_LIMIT
+    )
+    result = vision_agent.invoke(state, config=config)
+    logger.info("Vision agent completed task")
+    logger.debug(f"Vision agent response: {result['messages'][-1].content}")
+    return Command(
+        update={
+            "messages": [
+                HumanMessage(
+                    content=RESPONSE_FORMAT.format(
+                        "vision", result["messages"][-1].content
+                    ),
+                    name="vision",
+                )
+            ]
+        },
+        goto="supervisor",
+    )
+
+
 def supervisor_node(state: State) -> Command[Literal[*TEAM_MEMBERS, "__end__"]]:
     """Supervisor node that decides which agent should act next."""
     logger.info("Supervisor evaluating next action")
@@ -236,7 +266,7 @@ def planner_node(state: State) -> Command[Literal["supervisor", "__end__"]]:
     )
 
 
-def coordinator_node(state: State) -> Command[Literal["knowledge", "__end__"]]:
+def coordinator_node(state: State) -> Command[Literal["knowledge", "planner", "__end__"]]:
     """Coordinator node that communicate with customers."""
     logger.info("Coordinator talking.")
     messages = apply_prompt_template("coordinator", state)
@@ -245,7 +275,12 @@ def coordinator_node(state: State) -> Command[Literal["knowledge", "__end__"]]:
     logger.debug(f"reporter response: {response}")
 
     goto = "__end__"
-    if "handoff_to_planner" in response.content:
+    if "handoff_to_planner_skip_knowledge" in response.content:
+        goto = "planner"
+        return Command(
+            goto=goto,
+        )
+    elif "handoff_to_planner" in response.content:
         goto = "knowledge"
         return Command(
             goto=goto,

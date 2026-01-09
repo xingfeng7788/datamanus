@@ -11,7 +11,10 @@ from src.tools import (
     list_tables_tool,
     get_schema_tool,
     create_plot_tool,
-    retrieve_knowledge_tool
+    retrieve_knowledge_tool,
+    text_to_image_tool,
+    image_understanding_tool,
+    image_to_image_tool,
 )
 
 from .llm import get_llm_by_type
@@ -42,4 +45,11 @@ data_analyst_agent = create_react_agent(
     get_llm_by_type(AGENT_LLM_MAP["data_analyst"]),
     tools=[execute_sql_tool, list_tables_tool, get_schema_tool, create_plot_tool, retrieve_knowledge_tool],
     prompt=lambda state: apply_prompt_template("data_analyst", state),
+)
+
+
+vision_agent = create_react_agent(
+    get_llm_by_type(AGENT_LLM_MAP["vision"]),
+    tools=[text_to_image_tool, image_understanding_tool, image_to_image_tool],
+    prompt=lambda state: apply_prompt_template("vision", state),
 )

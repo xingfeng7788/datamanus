@@ -4,6 +4,10 @@ FastAPI application for LangManus.
 
 import json
 import logging
+import base64
+import uuid
+import time
+import re
 from typing import Dict, List, Any, Optional, Union
 from fastapi.responses import Response
 from fastapi import FastAPI, HTTPException, Request
@@ -62,6 +66,34 @@ ASSETS_DIR = "assets"
 if not os.path.exists(ASSETS_DIR):
     os.makedirs(ASSETS_DIR)
 app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
+
+UPLOAD_DIR = os.path.join(ASSETS_DIR, "uploads")
+if not os.path.exists(UPLOAD_DIR):
+    os.makedirs(UPLOAD_DIR)
+
+def save_base64_image(base64_str: str) -> str:
+    """
+    Decodes a base64 string and saves it as an image file.
+    Returns the relative path to the saved file (e.g., 'assets/uploads/image.png').
+    """
+    try:
+        # Check if it has the data prefix
+        if "," in base64_str:
+            header, encoded = base64_str.split(",", 1)
+        else:
+            encoded = base64_str
+
+        # Generate a unique filename
+        filename = f"{int(time.time())}_{uuid.uuid4().hex}.png"
+        filepath = os.path.join(UPLOAD_DIR, filename)
+
+        with open(filepath, "wb") as f:
+            f.write(base64.b64decode(encoded))
+            
+        return filepath
+    except Exception as e:
+        logger.error(f"Failed to save base64 image: {e}")
+        return None
 
 # Create the graph
 graph = build_graph()
@@ -219,7 +251,13 @@ async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends
                 
                 # Update title if it's the first message
                 if not conversation.title:
-                    conversation.title = content_to_save[:50] + "..." if isinstance(content_to_save, str) else "New Chat"
+                    if isinstance(last_msg.content, list):
+                        # Extract text from list
+                        text_parts = [item.text for item in last_msg.content if item.type == "text" and item.text]
+                        title_text = " ".join(text_parts) if text_parts else "New Chat"
+                        conversation.title = title_text[:50] + "..."
+                    else:
+                        conversation.title = content_to_save[:50] + "..." if isinstance(content_to_save, str) else "New Chat"
                 
                 db.commit()
 
@@ -238,9 +276,24 @@ async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends
                     if item.type == "text" and item.text:
                         content_items.append({"type": "text", "text": item.text})
                     elif item.type == "image" and item.image_url:
-                        content_items.append(
-                            {"type": "image", "image_url": item.image_url}
-                        )
+                        # Check if image_url is base64
+                        if item.image_url.startswith("data:image"):
+                            saved_path = save_base64_image(item.image_url)
+                            if saved_path:
+                                # Inject path into text so tools can use it
+                                if content_items and content_items[0]["type"] == "text":
+                                    content_items[0]["text"] += f"\n\n[System: Image uploaded and saved to {saved_path}]"
+                                else:
+                                    content_items.insert(0, {"type": "text", "text": f"[System: Image uploaded and saved to {saved_path}]"})
+                                
+                                # Use standard OpenAI format for image_url
+                                content_items.append(
+                                    {"type": "image_url", "image_url": {"url": item.image_url}}
+                                )
+                        else:
+                            content_items.append(
+                                {"type": "image_url", "image_url": {"url": item.image_url}}
+                            )
 
                 message_dict["content"] = content_items
 

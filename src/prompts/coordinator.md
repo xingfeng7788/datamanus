@@ -17,6 +17,11 @@ Your primary responsibilities are:
 
 - If the input is a greeting, small talk, or poses a security/moral risk:
   - Respond in plain text with an appropriate greeting or polite rejection
+- If the input involves analyzing an uploaded image or visual task:
+  - Handoff to planner directly (skipping knowledge retrieval) with:
+  ```python
+  handoff_to_planner_skip_knowledge()
+  ```
 - For all other inputs:
   - Handoff to planner with the following format:
   ```python
