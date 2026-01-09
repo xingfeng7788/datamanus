@@ -19,6 +19,8 @@ BASIC_RERRANK_MODEL = os.getenv("BASIC_RERRANK_MODEL")
 
 # Vision-language LLM configuration (for tasks requiring visual understanding)
 VL_MODEL = os.getenv("VL_MODEL", "gpt-4o")
+IMAGE_GENERATE_MODEL = os.getenv("IMAGE_GENERATE_MODEL", "dall-e-3")
+IMAGE_EDIT_MODEL = os.getenv("IMAGE_EDIT_MODEL", "dall-e-3")
 VL_BASE_URL = os.getenv("VL_BASE_URL")
 VL_API_KEY = os.getenv("VL_API_KEY")
 

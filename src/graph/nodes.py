@@ -180,10 +180,10 @@ def data_analyst_node(state: State) -> Command[Literal["supervisor"]]:
 def vision_node(state: State) -> Command[Literal["supervisor"]]:
     """Node for the vision agent that performs visual tasks."""
     logger.info("Vision agent starting task")
-    config = RunnableConfig(
-        recursion_limit=LANGGRAPH_RECURSION_LIMIT
-    )
-    result = vision_agent.invoke(state, config=config)
+    # config = RunnableConfig(
+    #     recursion_limit=LANGGRAPH_RECURSION_LIMIT
+    # )
+    result = vision_agent.invoke(state)
     logger.info("Vision agent completed task")
     logger.debug(f"Vision agent response: {result['messages'][-1].content}")
     return Command(
