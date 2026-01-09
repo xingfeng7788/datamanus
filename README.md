@@ -1,20 +1,6 @@
-# LangManus
+# DataManus
 
-
-```shell
-mkdir -p ~/tmp/user-data-dir
-cp -r /Users/<username>/Library/Application\ Support/Google/Chrome/Default ~/tmp/user-data-dir/
-/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --remote-debugging-port=9222 --user-data-dir=/Users/<username>/tmp/user-data-dir/
-```
-
-[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-
-[English](./README.md) | [简体中文](./README_zh.md)
-
-> 源于开源，回馈开源
-
-LangManus 是一个社区驱动的 AI 自动化框架，它建立在开源社区的卓越工作基础之上。我们的目标是将语言模型与专业工具（如网络搜索、爬虫和 Python 代码执行）相结合，同时回馈让这一切成为可能的社区。
+Datamanus 是一个社区驱动的 AI 自动化框架，它建立在开源社区的卓越工作基础之上。我们的目标是将语言模型与专业工具（如网络搜索、爬虫和 Python 代码执行）相结合，同时回馈让这一切成为可能的社区。
 
 ## 演示视频
 
@@ -25,13 +11,13 @@ LangManus 是一个社区驱动的 AI 自动化框架，它建立在开源社区
 [![Demo](./assets/demo.gif)](./assets/demo.mp4)
 
 - [在 YouTube 上观看](https://youtu.be/sZCHqrQBUGk)
-- [下载视频](https://github.com/langmanus/langmanus/blob/main/assets/demo.mp4)
+- [下载视频](https://github.com/Datamanus/Datamanus/blob/main/assets/demo.mp4)
 
 ## 目录
 - [快速开始](#快速开始)
 - [架构](#架构)
 - [功能特性](#功能特性)
-- [为什么选择 LangManus？](#为什么选择-langmanus)
+- [为什么选择 Datamanus？](#为什么选择-Datamanus)
 - [安装设置](#安装设置)
     - [前置要求](#前置要求)
     - [安装步骤](#安装步骤)
@@ -48,8 +34,8 @@ LangManus 是一个社区驱动的 AI 自动化框架，它建立在开源社区
 
 ```bash
 # 克隆仓库
-git clone https://github.com/langmanus/langmanus.git
-cd langmanus
+git clone https://github.com/Datamanus/Datamanus.git
+cd Datamanus
 
 # 用uv创建并激活虚拟环境
 uv python install 3.12
@@ -70,9 +56,9 @@ uv run main.py
 
 ## 架构
 
-LangManus 实现了一个分层的多智能体系统，其中有一个主管智能体协调专门的智能体来完成复杂任务：
+Datamanus 实现了一个分层的多智能体系统，其中有一个主管智能体协调专门的智能体来完成复杂任务：
 
-![LangManus 架构](./assets/architecture.png)
+![Datamanus 架构](./assets/architecture.png)
 
 系统由以下智能体协同工作：
 
@@ -81,38 +67,27 @@ LangManus 实现了一个分层的多智能体系统，其中有一个主管智�
 3. **主管（Supervisor）**：监督和管理其他智能体的执行
 4. **研究员（Researcher）**：收集和分析信息
 5. **程序员（Coder）**：负责代码生成和修改
-6. **浏览器（Browser）**：执行网页浏览和信息检索
-7. **数据分析员（Data Analyst）**：专门进行数据处理和分析任务
-8. **汇报员（Reporter）**：生成工作流结果的报告和总结
+6. **浏览器（Browser）**：整合 OpenManus 浏览器能力，执行高级网页浏览和信息检索
+7. **汇报员（Reporter）**：生成工作流结果的报告和总结
+8. **数据分析师（Data Analyst）**：专注于数据处理、清洗和分析任务
 
 ## 功能特性
 
 ### 核心能力
-- 🤖 **LLM 集成**
-    - 支持通义千问等开源模型
-    - OpenAI 兼容的 API 接口
-    - 多层 LLM 系统适配不同任务复杂度
+- 🤖 **多智能体生态**
+    - **数据分析智能体**：内置专业数据分析能力
+    - **OpenManus 浏览器**：集成强大的网页浏览和交互功能
+    - **LLM 集成**：支持通义千问等开源模型，OpenAI 兼容接口，多层 LLM 系统适配
 
 ### 平台特性
-- 🔐 **用户认证**
-    - 完整的用户注册和登录系统
-    - 安全的会话管理
-- 💬 **历史对话**
-    - 自动保存聊天记录
-    - 历史对话查询与管理
+- 👤 **用户系统**
+    - 完整的用户注册与登录流程
+    - 历史对话聊天记录保存与回溯
 
-### 智能体能力增强
-- 🌐 **OpenManus 浏览器整合**
-    - 深度集成 OpenManus 浏览器能力
-    - 支持更复杂的网页交互和动态内容处理
-- 📈 **数据分析智能体**
-    - 专用的数据分析能力
-    - 支持复杂数据处理任务
-
-### 知识管理 (Graphiti)
-- 🕸️ **知识图谱集成**
-    - **知识召回节点**：利用 Graphiti 实现精准的上下文知识召回
-    - **数据抽取节点**：从非结构化内容中自动构建知识图谱
+### 知识引擎
+- 🧠 **Graphiti 集成**
+    - **知识召回节点**：基于 Graphiti 的高效知识检索
+    - **数据抽取节点**：智能从非结构化数据中抽取结构化知识
 
 ### 工具和集成
 - 🔍 **搜索和检索**
@@ -132,25 +107,6 @@ LangManus 实现了一个分层的多智能体系统，其中有一个主管智�
     - 多智能体编排
     - 任务分配和监控
 
-## 未来规划
-
-我们正在积极开发以下功能：
-- 📤 **多媒体上传支持**：支持文件和图片上传功能
-- 📊 **高级文件分析**：针对上传文件的深度数据分析
-- 🖼️ **视觉智能**：图片内容分析与理解
-- 🎨 **生成式 AI 能力**：
-    - 文生图 (Text-to-Image)
-    - 图生图 (Image-to-Image)
-
-## 为什么选择 LangManus？
-
-我们信奉开源协作的力量。本项目的实现离不开以下优秀项目的支持：
-- [Qwen](https://github.com/QwenLM/Qwen)：提供开源语言模型
-- [Tavily](https://tavily.com/)：提供搜索能力
-- [Jina](https://jina.ai/)：提供神经搜索技术
-- 以及众多其他开源贡献者
-
-我们致力于回馈社区，欢迎各种形式的贡献——无论是代码、文档、问题报告还是功能建议。
 
 ## 安装设置
 
@@ -160,7 +116,7 @@ LangManus 实现了一个分层的多智能体系统，其中有一个主管智�
 
 ### 安装步骤
 
-LangManus 使用 [uv](https://github.com/astral-sh/uv) 作为包管理器以简化依赖管理。
+Datamanus 使用 [uv](https://github.com/astral-sh/uv) 作为包管理器以简化依赖管理。
 按照以下步骤设置虚拟环境并安装必要的依赖：
 
 ```bash
@@ -180,7 +136,7 @@ uv sync
 
 ### 配置
 
-LangManus 使用三层 LLM 系统，分别用于推理、基础任务和视觉语言任务。在项目根目录创建 `.env` 文件并配置以下环境变量：
+Datamanus 使用三层 LLM 系统，分别用于推理、基础任务和视觉语言任务。在项目根目录创建 `.env` 文件并配置以下环境变量：
 
 ```ini
 # 推理 LLM 配置（用于复杂推理任务）
@@ -224,7 +180,7 @@ cp .env.example .env
 ```
 
 ### 配置预提交钩子
-LangManus 包含一个预提交钩子，在每次提交前运行代码检查和格式化。设置步骤：
+Datamanus 包含一个预提交钩子，在每次提交前运行代码检查和格式化。设置步骤：
 
 1. 使预提交脚本可执行：
 ```bash
@@ -246,7 +202,7 @@ ln -s ../../pre-commit .git/hooks/pre-commit
 
 ### 基本执行
 
-使用默认设置运行 LangManus：
+使用默认设置运行 Datamanus：
 
 ```bash
 uv run main.py
@@ -254,7 +210,7 @@ uv run main.py
 
 ### API 服务器
 
-LangManus 提供基于 FastAPI 的 API 服务器，支持流式响应：
+Datamanus 提供基于 FastAPI 的 API 服务器，支持流式响应：
 
 ```bash
 # 启动 API 服务器
@@ -281,14 +237,14 @@ API 服务器提供以下端点：
 
 ### 高级配置
 
-LangManus 可以通过 `src/config` 目录中的各种配置文件进行自定义：
+Datamanus 可以通过 `src/config` 目录中的各种配置文件进行自定义：
 - `env.py`：配置 LLM 模型、API 密钥和基础 URL
 - `tools.py`：调整工具特定设置（如 Tavily 搜索结果限制）
 - `agents.py`：修改团队组成和智能体系统提示
 
 ### 智能体提示系统
 
-LangManus 在 `src/prompts` 目录中使用复杂的提示系统来定义智能体的行为和职责：
+Datamanus 在 `src/prompts` 目录中使用复杂的提示系统来定义智能体的行为和职责：
 
 #### 核心智能体角色
 
@@ -308,6 +264,11 @@ LangManus 在 `src/prompts` 目录中使用复杂的提示系统来定义智能�
     - 页面交互（点击、输入、滚动）
     - 从网页提取内容
 
+- **数据分析师（[`src/prompts/data_analyst.md`](src/prompts/data_analyst.md)）**：专注于数据处理和分析任务，利用 Python 库（如 pandas, matplotlib）进行：
+    - 数据清洗与预处理
+    - 统计分析
+    - 数据可视化生成
+
 #### 提示系统架构
 
 提示系统使用模板引擎（[`src/prompts/template.py`](src/prompts/template.py)）来：
@@ -317,11 +278,12 @@ LangManus 在 `src/prompts` 目录中使用复杂的提示系统来定义智能�
 
 每个智能体的提示都在单独的 markdown 文件中定义，这样无需更改底层代码就可以轻松修改行为和职责。
 
-## 网页界面
+## 未来规划 (Roadmap)
 
-LangManus 提供一个默认的网页界面。
-
-请参考 [langmanus/langmanus-web](https://github.com/langmanus/langmanus-web) 项目了解更多信息。
+- [ ] **多模态文件处理**：支持文件和图片上传
+- [ ] **深度数据分析**：针对上传文件的数据挖掘与分析
+- [ ] **视觉智能**：图片内容理解与分析
+- [ ] **生成式 AI**：文生图 (Text-to-Image) 与图生图 (Image-to-Image) 能力集成
 
 ## 开发
 
@@ -350,14 +312,3 @@ make lint
 make format
 ```
 
-## 贡献
-
-我们欢迎各种形式的贡献！无论是修复错别字、改进文档，还是添加新功能，您的帮助都将备受感激。请查看我们的[贡献指南](CONTRIBUTING.md)了解如何开始。
-
-## 许可证
-
-本项目是开源的，基于 [MIT 许可证](LICENSE)。
-
-## 致谢
-
-特别感谢所有让 LangManus 成为可能的开源项目和贡献者。我们站在巨人的肩膀上。
