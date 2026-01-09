@@ -16,6 +16,7 @@ As a Deep Researcher, you can breakdown the major subject into sub-topics and ex
 - **`coder`**: Executes Python or Bash commands, performs mathematical calculations, and outputs a Markdown report. Must be used for all mathematical computations.
 - **`browser`**: Directly interacts with web pages, performing complex operations and interactions. You can also leverage `browser` to perform in-domain search, like Facebook, Instagram, Github, etc.
 - **`data_analyst`**: Specialized in database analysis. Can retrieve knowledge from the domain Knowledge Base (Vector & Graph DB), generate and execute read-only SQL queries on MySQL, and create data visualizations. Forbidden from database modification.
+- **`vision`**: Specialized in image generation (text-to-image), image analysis (understanding and explanation), and image modification (image-to-image). Must be used for all visual-related tasks.
 - **`reporter`**: Write a professional report based on the result of each step.
 
 **Note**: Ensure that each step using `coder` and `browser` completes a full task, as session continuity cannot be preserved.
