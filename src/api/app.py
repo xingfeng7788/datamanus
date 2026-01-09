@@ -233,14 +233,88 @@ async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends
             db.refresh(conversation)
             conversation_id = conversation.id
 
+        # Prepare messages for DB saving and Workflow execution
+        db_messages = []
+        workflow_messages = []
+        
+        # 遍历所有消息以处理图像
+        for i, msg in enumerate(request.messages):
+            db_content_items = []
+            workflow_content_items = []
+            
+            message_dict = {"role": msg.role}
+            
+            # Handle string content
+            if isinstance(msg.content, str):
+                db_messages.append({"role": msg.role, "content": msg.content})
+                workflow_messages.append({"role": msg.role, "content": msg.content})
+                continue
+
+            # Handle list content
+            for item in msg.content:
+                if item.type == "text" and item.text:
+                    db_content_items.append({"type": "text", "text": item.text})
+                    workflow_content_items.append({"type": "text", "text": item.text})
+                elif item.type == "image" and item.image_url:
+                    # Check if it's base64 or path
+                    if item.image_url.startswith("data:image"):
+                        # New image upload: Save to disk
+                        saved_path = save_base64_image(item.image_url)
+                        if saved_path:
+                            # DB: Use path
+                            db_content_items.append({"type": "image", "image_url": saved_path})
+                            
+                            # Workflow: Use Base64 + Inject path in text
+                            # Inject path into previous text item if exists, else add new text item
+                            if workflow_content_items and workflow_content_items[-1]["type"] == "text":
+                                workflow_content_items[-1]["text"] += f"\n\n[System: Image uploaded and saved to {saved_path}]"
+                            else:
+                                workflow_content_items.insert(0, {"type": "text", "text": f"[System: Image uploaded and saved to {saved_path}]"})
+                            
+                            workflow_content_items.append({"type": "image_url", "image_url": {"url": item.image_url}})
+                    else:
+                        # Existing path (from history)
+                        # DB: Keep path
+                        db_content_items.append({"type": "image", "image_url": item.image_url})
+                        
+                        # Workflow: Re-encode to Base64 for LLM context
+                        try:
+                            # Verify path safety/existence?
+                            # Assuming path is relative to project root or absolute
+                            # item.image_url should be like 'assets/uploads/...'
+                            if os.path.exists(item.image_url):
+                                with open(item.image_url, "rb") as f:
+                                    encoded_string = base64.b64encode(f.read()).decode('utf-8')
+                                    base64_url = f"data:image/png;base64,{encoded_string}"
+                                    
+                                    # Inject path
+                                    if workflow_content_items and workflow_content_items[-1]["type"] == "text":
+                                        workflow_content_items[-1]["text"] += f"\n\n[System: Image referenced at {item.image_url}]"
+                                    else:
+                                        workflow_content_items.insert(0, {"type": "text", "text": f"[System: Image referenced at {item.image_url}]"})
+
+                                    workflow_content_items.append({"type": "image_url", "image_url": {"url": base64_url}})
+                            else:
+                                # File missing, keep as path? Or warn?
+                                logger.warning(f"Image file not found: {item.image_url}")
+                                workflow_content_items.append({"type": "text", "text": f"[System: Image missing at {item.image_url}]"})
+                        except Exception as e:
+                            logger.error(f"Failed to re-encode image: {e}")
+                            workflow_content_items.append({"type": "text", "text": f"[System: Failed to load image at {item.image_url}]"})
+
+            db_messages.append({"role": msg.role, "content": db_content_items})
+            workflow_messages.append({"role": msg.role, "content": workflow_content_items})
+
         # Save User Message (the last one)
+        # We use db_messages[-1] which has paths instead of base64
         if request.messages:
             last_msg = request.messages[-1]
             if last_msg.role == "user":
-                # Check if it's string or list
-                content_to_save = last_msg.content
+                last_db_msg = db_messages[-1]
+                content_to_save = last_db_msg["content"]
+                
                 if isinstance(content_to_save, list):
-                    content_to_save = json.dumps([item.dict() for item in content_to_save])
+                    content_to_save = json.dumps(content_to_save)
                 
                 user_message = Message(
                     conversation_id=conversation_id,
@@ -251,53 +325,14 @@ async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends
                 
                 # Update title if it's the first message
                 if not conversation.title:
-                    if isinstance(last_msg.content, list):
-                        # Extract text from list
-                        text_parts = [item.text for item in last_msg.content if item.type == "text" and item.text]
+                    if isinstance(last_db_msg["content"], list):
+                        text_parts = [item["text"] for item in last_db_msg["content"] if item["type"] == "text" and "text" in item]
                         title_text = " ".join(text_parts) if text_parts else "New Chat"
                         conversation.title = title_text[:50] + "..."
                     else:
                         conversation.title = content_to_save[:50] + "..." if isinstance(content_to_save, str) else "New Chat"
                 
                 db.commit()
-
-        # Convert Pydantic models to dictionaries and normalize content format
-        messages = []
-        for msg in request.messages:
-            message_dict = {"role": msg.role}
-
-            # Handle both string content and list of content items
-            if isinstance(msg.content, str):
-                message_dict["content"] = msg.content
-            else:
-                # For content as a list, convert to the format expected by the workflow
-                content_items = []
-                for item in msg.content:
-                    if item.type == "text" and item.text:
-                        content_items.append({"type": "text", "text": item.text})
-                    elif item.type == "image" and item.image_url:
-                        # Check if image_url is base64
-                        if item.image_url.startswith("data:image"):
-                            saved_path = save_base64_image(item.image_url)
-                            if saved_path:
-                                # Inject path into text so tools can use it
-                                if content_items and content_items[0]["type"] == "text":
-                                    content_items[0]["text"] += f"\n\n[System: Image uploaded and saved to {saved_path}]"
-                                else:
-                                    content_items.insert(0, {"type": "text", "text": f"[System: Image uploaded and saved to {saved_path}]"})
-                                
-                                # Use standard OpenAI format for image_url
-                                content_items.append(
-                                    {"type": "image_url", "image_url": {"url": item.image_url}}
-                                )
-                        else:
-                            content_items.append(
-                                {"type": "image_url", "image_url": {"url": item.image_url}}
-                            )
-
-                message_dict["content"] = content_items
-
-            messages.append(message_dict)
 
         async def event_generator():
             execution_events = []
@@ -312,7 +347,7 @@ async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends
                 }
 
                 async for event in run_agent_workflow(
-                    messages,
+                    workflow_messages, # Use the prepared workflow messages
                     request.debug,
                     request.deep_thinking_mode,
                     request.search_before_planning,
