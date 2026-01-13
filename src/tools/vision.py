@@ -1,6 +1,8 @@
 import logging
 import os
 import base64
+import time
+
 import requests
 from typing import Annotated
 from langchain_core.tools import tool
@@ -51,7 +53,7 @@ def text_to_image_tool(
         img_data = requests.get(image_url).content
         with open(filepath, 'wb') as f:
             f.write(img_data)
-            
+        time.sleep(2)
         return f"Image successfully generated and saved to {filepath}"
     except Exception as e:
         logger.error(f"Text to image generation failed: {e}")
@@ -98,39 +100,53 @@ def image_understanding_tool(
 
 @tool
 @log_io
-def image_to_image_tool(
-    image_path: Annotated[str, "The path to the source image file."],
-    prompt: Annotated[str, "The text description of how to modify the image."],
-    filename: Annotated[str, "The filename to save the modified image as."]
+def image_editing_tool(
+    image_path: Annotated[str, "The path to the source image file to edit."],
+    prompt: Annotated[str, "The text description of how to edit the image."],
+    filename: Annotated[str, "The filename to save the edited image as."]
 ):
-    """Modify an existing image based on a text prompt."""
+    """Edit an existing image based on a text prompt."""
     try:
         if not os.path.exists(image_path):
              return f"Error: Source image file not found at {image_path}"
 
         os.makedirs(ASSETS_DIR, exist_ok=True)
-        filepath = os.path.join(ASSETS_DIR, filename)
+        filepath = os.path.join(filename)
         
         client = _get_openai_client()
+        logger.info(f"Editing image at {image_path} with prompt: {prompt}")
         
-        # Attempting generation as fallback for now since Edit requires mask
-        logger.warning("没有掩码，图像到图像的编辑很复杂。退回基于提示生成新图片的方法.")
-        
-        response = client.images.generate(
+        # Use client.images.edit for image editing
+        # Note: The input image must be a valid PNG file, less than 4MB, and square.
+        # If mask is not provided, the image must have transparency, which will be treated as the mask.
+        response = client.images.edit(
+            image=open(image_path, "rb"),
             model=IMAGE_EDIT_MODEL,
-            prompt=f"Modify this idea: {prompt}",
+            prompt=prompt,
             size="1024x1024",
-            quality="standard",
             n=1,
         )
         
         image_url = response.data[0].url
-        img_data = requests.get(image_url).content
-        with open(filepath, 'wb') as f:
-            f.write(img_data)
+        logger.info(f"Edited image generated at URL: {image_url}")
+
+        # Download and save the image with robust handling
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
+        }
+        img_response = requests.get(image_url, headers=headers, timeout=30)
+        if img_response.status_code == 200:
+            with open(filepath, 'wb') as f:
+                f.write(img_response.content)
             
-        return f"Image successfully generated (as modification) and saved to {filepath}"
+            file_size = os.path.getsize(filepath)
+            logger.info(f"Image saved to {filepath}, size: {file_size} bytes")
+        else:
+            logger.error(f"Failed to download image from {image_url}, status code: {img_response.status_code}")
+            return f"Error: Failed to download generated image. Status: {img_response.status_code}"
+            
+        return f"Image successfully edited and saved to {filepath}"
 
     except Exception as e:
-        logger.error(f"Image to image modification failed: {e}")
-        return f"Error modifying image: {e}"
+        logger.error(f"Image editing failed: {e}")
+        return f"Error editing image: {e}"

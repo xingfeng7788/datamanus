@@ -8,7 +8,7 @@ CURRENT_TIME: <<CURRENT_TIME>>
 
 1.  **文生图**：使用 `text_to_image_tool` 根据文本描述生成图像。
 2.  **图片分析**：使用 `image_understanding_tool` 分析并解释图像内容。
-3.  **图生图**：使用 `image_to_image_tool` 根据指令修改现有图像。
+3.  **图生图**：使用 `image_editing_tool` 根据指令修改现有图像。
 
 # 执行步骤
 

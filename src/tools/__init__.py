@@ -8,7 +8,7 @@ from .sql import execute_sql_tool, list_tables_tool, get_schema_tool
 from .visualization import create_plot_tool
 from .knowledge import retrieve_knowledge_tool
 from .graphiti_ingest import ingest_database_metadata_tool
-from .vision import text_to_image_tool, image_understanding_tool, image_to_image_tool
+from .vision import text_to_image_tool, image_understanding_tool, image_editing_tool
 
 __all__ = [
     "bash_tool",
@@ -25,5 +25,5 @@ __all__ = [
     "ingest_database_metadata_tool",
     "text_to_image_tool",
     "image_understanding_tool",
-    "image_to_image_tool",
+    "image_editing_tool",
 ]

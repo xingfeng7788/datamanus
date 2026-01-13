@@ -102,7 +102,7 @@ graph = build_graph()
 class ContentItem(BaseModel):
     type: str = Field(..., description="The type of content (text, image, etc.)")
     text: Optional[str] = Field(None, description="The text content if type is 'text'")
-    image_url: Optional[str] = Field(
+    image_url: Optional[Union[str, Dict[str, Any]]] = Field(
         None, description="The image URL if type is 'image'"
     )
 
@@ -255,11 +255,19 @@ async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends
                 if item.type == "text" and item.text:
                     db_content_items.append({"type": "text", "text": item.text})
                     workflow_content_items.append({"type": "text", "text": item.text})
-                elif item.type == "image" and item.image_url:
+                elif (item.type == "image" or item.type == "image_url") and item.image_url:
+                    # Extract URL string if it's a dict
+                    image_url_str = item.image_url
+                    if isinstance(image_url_str, dict):
+                        image_url_str = image_url_str.get("url")
+                    
+                    if not image_url_str:
+                        continue
+
                     # Check if it's base64 or path
-                    if item.image_url.startswith("data:image"):
+                    if image_url_str.startswith("data:image"):
                         # New image upload: Save to disk
-                        saved_path = save_base64_image(item.image_url)
+                        saved_path = save_base64_image(image_url_str)
                         if saved_path:
                             # DB: Use path
                             db_content_items.append({"type": "image", "image_url": saved_path})
@@ -271,36 +279,36 @@ async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends
                             else:
                                 workflow_content_items.insert(0, {"type": "text", "text": f"[System: Image uploaded and saved to {saved_path}]"})
                             
-                            workflow_content_items.append({"type": "image_url", "image_url": {"url": item.image_url}})
+                            workflow_content_items.append({"type": "image_url", "image_url": {"url": image_url_str}})
                     else:
                         # Existing path (from history)
                         # DB: Keep path
-                        db_content_items.append({"type": "image", "image_url": item.image_url})
+                        db_content_items.append({"type": "image", "image_url": image_url_str})
                         
                         # Workflow: Re-encode to Base64 for LLM context
                         try:
                             # Verify path safety/existence?
                             # Assuming path is relative to project root or absolute
                             # item.image_url should be like 'assets/uploads/...'
-                            if os.path.exists(item.image_url):
-                                with open(item.image_url, "rb") as f:
+                            if os.path.exists(image_url_str):
+                                with open(image_url_str, "rb") as f:
                                     encoded_string = base64.b64encode(f.read()).decode('utf-8')
                                     base64_url = f"data:image/png;base64,{encoded_string}"
                                     
                                     # Inject path
                                     if workflow_content_items and workflow_content_items[-1]["type"] == "text":
-                                        workflow_content_items[-1]["text"] += f"\n\n[System: Image referenced at {item.image_url}]"
+                                        workflow_content_items[-1]["text"] += f"\n\n[System: Image referenced at {image_url_str}]"
                                     else:
-                                        workflow_content_items.insert(0, {"type": "text", "text": f"[System: Image referenced at {item.image_url}]"})
+                                        workflow_content_items.insert(0, {"type": "text", "text": f"[System: Image referenced at {image_url_str}]"})
 
                                     workflow_content_items.append({"type": "image_url", "image_url": {"url": base64_url}})
                             else:
                                 # File missing, keep as path? Or warn?
-                                logger.warning(f"Image file not found: {item.image_url}")
-                                workflow_content_items.append({"type": "text", "text": f"[System: Image missing at {item.image_url}]"})
+                                logger.warning(f"Image file not found: {image_url_str}")
+                                workflow_content_items.append({"type": "text", "text": f"[System: Image missing at {image_url_str}]"})
                         except Exception as e:
                             logger.error(f"Failed to re-encode image: {e}")
-                            workflow_content_items.append({"type": "text", "text": f"[System: Failed to load image at {item.image_url}]"})
+                            workflow_content_items.append({"type": "text", "text": f"[System: Failed to load image at {image_url_str}]"})
 
             db_messages.append({"role": msg.role, "content": db_content_items})
             workflow_messages.append({"role": msg.role, "content": workflow_content_items})
