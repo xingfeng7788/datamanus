@@ -2,10 +2,15 @@
 Entry point script for the LangGraph Demo.
 """
 
+import sys
+import os
+
+# Add libs directory to sys.path
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "libs"))
+
 from src.workflow import run_agent_workflow
 
 if __name__ == "__main__":
-    import sys
 
     if len(sys.argv) > 1:
         user_query = " ".join(sys.argv[1:])

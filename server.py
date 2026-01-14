@@ -4,6 +4,11 @@ Server script for running the LangManus API.
 
 import logging
 import uvicorn
+import sys
+import os
+
+# Add libs directory to sys.path
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "libs"))
 
 # Configure logging
 logging.basicConfig(
