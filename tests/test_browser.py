@@ -1,5 +1,5 @@
 # -*- coding: UTF-8 -*-
-# @Project ：langmanus 
+# @Project ：DataManus
 # @FileName ：test_browser.py
 # @Author ：dingtianlu
 # @Date ：2025/12/25 10:38
