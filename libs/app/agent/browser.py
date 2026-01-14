@@ -3,17 +3,17 @@ from typing import TYPE_CHECKING, Optional
 
 from pydantic import Field, model_validator
 
-from app.agent.toolcall import ToolCallAgent
-from app.logger import logger
-from app.prompt.browser import NEXT_STEP_PROMPT, SYSTEM_PROMPT
-from app.schema import Message, ToolChoice
-from app.tool import BrowserUseTool, Terminate, ToolCollection
-from app.tool.sandbox.sb_browser_tool import SandboxBrowserTool
+from libs.app.agent.toolcall import ToolCallAgent
+from libs.app.logger import logger
+from libs.app.prompt.browser import NEXT_STEP_PROMPT, SYSTEM_PROMPT
+from libs.app.schema import Message, ToolChoice
+from libs.app.tool import BrowserUseTool, Terminate, ToolCollection
+from libs.app.tool.sandbox.sb_browser_tool import SandboxBrowserTool
 
 
 # Avoid circular import if BrowserAgent needs BrowserContextHelper
 if TYPE_CHECKING:
-    from app.agent.base import BaseAgent  # Or wherever memory is defined
+    from libs.app.agent.base import BaseAgent  # Or wherever memory is defined
 
 
 class BrowserContextHelper:

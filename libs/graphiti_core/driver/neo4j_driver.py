@@ -22,9 +22,9 @@ from neo4j import AsyncGraphDatabase, EagerResult
 from neo4j.exceptions import ClientError
 from typing_extensions import LiteralString
 
-from graphiti_core.driver.driver import GraphDriver, GraphDriverSession, GraphProvider
-from graphiti_core.graph_queries import get_fulltext_indices, get_range_indices
-from graphiti_core.helpers import semaphore_gather
+from libs.graphiti_core.driver.driver import GraphDriver, GraphDriverSession, GraphProvider
+from libs.graphiti_core.graph_queries import get_fulltext_indices, get_range_indices
+from libs.graphiti_core.helpers import semaphore_gather
 
 logger = logging.getLogger(__name__)
 

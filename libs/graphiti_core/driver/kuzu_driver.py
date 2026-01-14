@@ -19,7 +19,7 @@ from typing import Any
 
 import kuzu
 
-from graphiti_core.driver.driver import GraphDriver, GraphDriverSession, GraphProvider
+from libs.graphiti_core.driver.driver import GraphDriver, GraphDriverSession, GraphProvider
 
 logger = logging.getLogger(__name__)
 

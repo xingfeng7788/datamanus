@@ -13,12 +13,12 @@ from typing import Any, Dict, Optional
 
 from mcp.server.fastmcp import FastMCP
 
-from app.logger import logger
-from app.tool.base import BaseTool
-from app.tool.bash import Bash
-from app.tool.browser_use_tool import BrowserUseTool
-from app.tool.str_replace_editor import StrReplaceEditor
-from app.tool.terminate import Terminate
+from libs.app.logger import logger
+from libs.app.tool.base import BaseTool
+from libs.app.tool.bash import Bash
+from libs.app.tool.browser_use_tool import BrowserUseTool
+from libs.app.tool.str_replace_editor import StrReplaceEditor
+from libs.app.tool.terminate import Terminate
 
 
 class MCPServer:

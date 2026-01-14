@@ -10,8 +10,8 @@ from daytona import (
     SessionExecuteRequest,
 )
 
-from app.config import config
-from app.utils.logger import logger
+from libs.app.config import config
+from libs.app.utils.logger import logger
 
 
 # load_dotenv()

@@ -6,9 +6,9 @@ from mcp.client.sse import sse_client
 from mcp.client.stdio import stdio_client
 from mcp.types import ListToolsResult, TextContent
 
-from app.logger import logger
-from app.tool.base import BaseTool, ToolResult
-from app.tool.tool_collection import ToolCollection
+from libs.app.logger import logger
+from libs.app.tool.base import BaseTool, ToolResult
+from libs.app.tool.tool_collection import ToolCollection
 
 
 class MCPClientTool(BaseTool):

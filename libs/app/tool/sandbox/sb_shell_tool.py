@@ -3,9 +3,9 @@ import time
 from typing import Any, Dict, Optional, TypeVar
 from uuid import uuid4
 
-from app.daytona.tool_base import Sandbox, SandboxToolsBase
-from app.tool.base import ToolResult
-from app.utils.logger import logger
+from libs.app.daytona.tool_base import Sandbox, SandboxToolsBase
+from libs.app.tool.base import ToolResult
+from libs.app.utils.logger import logger
 
 
 Context = TypeVar("Context")
@@ -117,7 +117,7 @@ class SandboxShellTool(SandboxToolsBase):
         session_id = await self._ensure_session("raw_commands")
 
         # Execute command in session
-        from app.daytona.sandbox import SessionExecuteRequest
+        from libs.app.daytona.sandbox import SessionExecuteRequest
 
         req = SessionExecuteRequest(
             command=command, run_async=False, cwd=self.workspace_path

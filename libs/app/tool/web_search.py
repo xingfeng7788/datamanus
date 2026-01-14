@@ -11,17 +11,17 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 logging.getLogger("duckduckgo_search").setLevel(logging.WARNING)
 logging.getLogger("primp").setLevel(logging.WARNING)
 
-from app.config import config
-from app.logger import logger
-from app.tool.base import BaseTool, ToolResult
-from app.tool.search import (
+from libs.app.config import config
+from libs.app.logger import logger
+from libs.app.tool.base import BaseTool, ToolResult
+from libs.app.tool.search import (
     BaiduSearchEngine,
     BingSearchEngine,
     DuckDuckGoSearchEngine,
     GoogleSearchEngine,
     WebSearchEngine,
 )
-from app.tool.search.base import SearchItem
+from libs.app.tool.search.base import SearchItem
 
 
 class SearchResult(BaseModel):

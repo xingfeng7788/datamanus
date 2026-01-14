@@ -6,11 +6,11 @@ from datetime import datetime, timezone
 from typing import Annotated
 
 from openai import AsyncOpenAI
-from graphiti_core.cross_encoder.openai_reranker_client import OpenAIRerankerClient
+from libs.graphiti_core.cross_encoder.openai_reranker_client import OpenAIRerankerClient
 from langchain_core.tools import tool
 from sqlalchemy import inspect, text
 
-from graphiti_core.llm_client.openai_generic_client import OpenAIGenericClient
+from libs.graphiti_core.llm_client.openai_generic_client import OpenAIGenericClient
 from src.config.env import (
     GRAPH_DB_URL,
     GRAPH_DB_USER,
@@ -26,10 +26,10 @@ logger = logging.getLogger(__name__)
 
 # Initialize Graphiti components lazily or handle imports gracefully
 try:
-    from graphiti_core import Graphiti
-    from graphiti_core.embedder import OpenAIEmbedderConfig, OpenAIEmbedder
-    from graphiti_core.llm_client import OpenAIClient, LLMConfig
-    from graphiti_core.nodes import EpisodeType
+    from libs.graphiti_core import Graphiti
+    from libs.graphiti_core.embedder import OpenAIEmbedderConfig, OpenAIEmbedder
+    from libs.graphiti_core.llm_client import OpenAIClient, LLMConfig
+    from libs.graphiti_core.nodes import EpisodeType
 except ImportError:
     logger.warning("graphiti-core not installed. Graphiti ingestion will not be available.")
     Graphiti = None

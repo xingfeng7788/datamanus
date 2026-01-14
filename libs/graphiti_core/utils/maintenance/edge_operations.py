@@ -21,27 +21,27 @@ from time import time
 from pydantic import BaseModel
 from typing_extensions import LiteralString
 
-from graphiti_core.driver.driver import GraphDriver, GraphProvider
-from graphiti_core.edges import (
+from libs.graphiti_core.driver.driver import GraphDriver, GraphProvider
+from libs.graphiti_core.edges import (
     CommunityEdge,
     EntityEdge,
     EpisodicEdge,
     create_entity_edge_embeddings,
 )
-from graphiti_core.graphiti_types import GraphitiClients
-from graphiti_core.helpers import semaphore_gather
-from graphiti_core.llm_client import LLMClient
-from graphiti_core.llm_client.config import ModelSize
-from graphiti_core.nodes import CommunityNode, EntityNode, EpisodicNode
-from graphiti_core.prompts import prompt_library
-from graphiti_core.prompts.dedupe_edges import EdgeDuplicate
-from graphiti_core.prompts.extract_edges import ExtractedEdges
-from graphiti_core.search.search import search
-from graphiti_core.search.search_config import SearchResults
-from graphiti_core.search.search_config_recipes import EDGE_HYBRID_SEARCH_RRF
-from graphiti_core.search.search_filters import SearchFilters
-from graphiti_core.utils.datetime_utils import ensure_utc, utc_now
-from graphiti_core.utils.maintenance.dedup_helpers import _normalize_string_exact
+from libs.graphiti_core.graphiti_types import GraphitiClients
+from libs.graphiti_core.helpers import semaphore_gather
+from libs.graphiti_core.llm_client import LLMClient
+from libs.graphiti_core.llm_client.config import ModelSize
+from libs.graphiti_core.nodes import CommunityNode, EntityNode, EpisodicNode
+from libs.graphiti_core.prompts import prompt_library
+from libs.graphiti_core.prompts.dedupe_edges import EdgeDuplicate
+from libs.graphiti_core.prompts.extract_edges import ExtractedEdges
+from libs.graphiti_core.search.search import search
+from libs.graphiti_core.search.search_config import SearchResults
+from libs.graphiti_core.search.search_config_recipes import EDGE_HYBRID_SEARCH_RRF
+from libs.graphiti_core.search.search_filters import SearchFilters
+from libs.graphiti_core.utils.datetime_utils import ensure_utc, utc_now
+from libs.graphiti_core.utils.maintenance.dedup_helpers import _normalize_string_exact
 
 DEFAULT_EDGE_NAME = 'RELATES_TO'
 

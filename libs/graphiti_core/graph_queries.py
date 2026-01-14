@@ -7,7 +7,7 @@ supporting index creation, fulltext search, and bulk operations.
 
 from typing_extensions import LiteralString
 
-from graphiti_core.driver.driver import GraphProvider
+from libs.graphiti_core.driver.driver import GraphProvider
 
 # Mapping from Neo4j fulltext index names to FalkorDB node labels
 NEO4J_TO_FALKORDB_MAPPING = {
@@ -73,7 +73,7 @@ def get_fulltext_indices(provider: GraphProvider) -> list[LiteralString]:
     if provider == GraphProvider.FALKORDB:
         from typing import cast
 
-        from graphiti_core.driver.falkordb_driver import STOPWORDS
+        from libs.graphiti_core.driver.falkordb_driver import STOPWORDS
 
         # Convert to string representation for embedding in queries
         stopwords_str = str(STOPWORDS)

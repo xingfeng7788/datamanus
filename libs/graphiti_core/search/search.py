@@ -18,15 +18,15 @@ import logging
 from collections import defaultdict
 from time import time
 
-from graphiti_core.cross_encoder.client import CrossEncoderClient
-from graphiti_core.driver.driver import GraphDriver
-from graphiti_core.edges import EntityEdge
-from graphiti_core.embedder.client import EMBEDDING_DIM
-from graphiti_core.errors import SearchRerankerError
-from graphiti_core.graphiti_types import GraphitiClients
-from graphiti_core.helpers import semaphore_gather
-from graphiti_core.nodes import CommunityNode, EntityNode, EpisodicNode
-from graphiti_core.search.search_config import (
+from libs.graphiti_core.cross_encoder.client import CrossEncoderClient
+from libs.graphiti_core.driver.driver import GraphDriver
+from libs.graphiti_core.edges import EntityEdge
+from libs.graphiti_core.embedder.client import EMBEDDING_DIM
+from libs.graphiti_core.errors import SearchRerankerError
+from libs.graphiti_core.graphiti_types import GraphitiClients
+from libs.graphiti_core.helpers import semaphore_gather
+from libs.graphiti_core.nodes import CommunityNode, EntityNode, EpisodicNode
+from libs.graphiti_core.search.search_config import (
     DEFAULT_SEARCH_LIMIT,
     CommunityReranker,
     CommunitySearchConfig,
@@ -42,8 +42,8 @@ from graphiti_core.search.search_config import (
     SearchConfig,
     SearchResults,
 )
-from graphiti_core.search.search_filters import SearchFilters
-from graphiti_core.search.search_utils import (
+from libs.graphiti_core.search.search_filters import SearchFilters
+from libs.graphiti_core.search.search_utils import (
     community_fulltext_search,
     community_similarity_search,
     edge_bfs_search,

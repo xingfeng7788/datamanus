@@ -17,12 +17,12 @@ from src.config.env import (
 logger = logging.getLogger(__name__)
 
 try:
-    from graphiti_core import Graphiti
-    from graphiti_core.embedder import OpenAIEmbedderConfig, OpenAIEmbedder
-    from graphiti_core.llm_client.openai_generic_client import OpenAIGenericClient
-    from graphiti_core.llm_client import LLMConfig
-    from graphiti_core.search.search_config_recipes import NODE_HYBRID_SEARCH_RRF
-    from graphiti_core.cross_encoder.openai_reranker_client import OpenAIRerankerClient
+    from libs.graphiti_core import Graphiti
+    from libs.graphiti_core.embedder import OpenAIEmbedderConfig, OpenAIEmbedder
+    from libs.graphiti_core.llm_client.openai_generic_client import OpenAIGenericClient
+    from libs.graphiti_core.llm_client import LLMConfig
+    from libs.graphiti_core.search.search_config_recipes import NODE_HYBRID_SEARCH_RRF
+    from libs.graphiti_core.cross_encoder.openai_reranker_client import OpenAIRerankerClient
     from openai import AsyncOpenAI
 except ImportError:
     logger.warning("graphiti-core not installed. Knowledge retrieval will be limited.")

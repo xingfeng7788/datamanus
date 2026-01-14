@@ -7,15 +7,15 @@ from langchain_core.messages import HumanMessage, BaseMessage
 from langgraph.prebuilt import create_react_agent
 from langgraph.graph.graph import CompiledGraph
 
-from app.agent.base import BaseAgent
-from app.config import config
-# from app.tool.python_execute import PythonExecute
-from app.tool.browser_use_tool import BrowserUseTool
-# from app.tool.str_replace_editor import StrReplaceEditor
-# from app.tool.ask_human import AskHuman
-# from app.tool.terminate import Terminate
-# from app.tool.tool_collection import ToolCollection
-from app.logger import logger
+from libs.app.agent.base import BaseAgent
+from libs.app.config import config
+# from libs.app.tool.python_execute import PythonExecute
+from libs.app.tool.browser_use_tool import BrowserUseTool
+# from libs.app.tool.str_replace_editor import StrReplaceEditor
+# from libs.app.tool.ask_human import AskHuman
+# from libs.app.tool.terminate import Terminate
+# from libs.app.tool.tool_collection import ToolCollection
+from libs.app.logger import logger
 from src.tools.langchain_adapter import wrap_openmanus_tool
 
 

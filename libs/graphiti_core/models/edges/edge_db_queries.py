@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
-from graphiti_core.driver.driver import GraphProvider
+from libs.graphiti_core.driver.driver import GraphProvider
 
 EPISODIC_EDGE_SAVE = """
     MATCH (episode:Episodic {uuid: $episode_uuid})

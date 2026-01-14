@@ -2,17 +2,17 @@ from typing import Dict, List, Optional
 
 from pydantic import Field, model_validator
 
-from app.agent.browser import BrowserContextHelper
-from app.agent.toolcall import ToolCallAgent
-from app.config import config
-from app.logger import logger
-from app.prompt.manus import NEXT_STEP_PROMPT, SYSTEM_PROMPT
-from app.tool import Terminate, ToolCollection
-from app.tool.ask_human import AskHuman
-from app.tool.browser_use_tool import BrowserUseTool
-from app.tool.mcp import MCPClients, MCPClientTool
-from app.tool.python_execute import PythonExecute
-from app.tool.str_replace_editor import StrReplaceEditor
+from libs.app.agent.browser import BrowserContextHelper
+from libs.app.agent.toolcall import ToolCallAgent
+from libs.app.config import config
+from libs.app.logger import logger
+from libs.app.prompt.manus import NEXT_STEP_PROMPT, SYSTEM_PROMPT
+from libs.app.tool import Terminate, ToolCollection
+from libs.app.tool.ask_human import AskHuman
+from libs.app.tool.browser_use_tool import BrowserUseTool
+from libs.app.tool.mcp import MCPClients, MCPClientTool
+from libs.app.tool.python_execute import PythonExecute
+from libs.app.tool.str_replace_editor import StrReplaceEditor
 
 
 class Manus(ToolCallAgent):

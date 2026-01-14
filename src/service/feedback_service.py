@@ -6,7 +6,7 @@ from src.utils.graphiti_utils import get_graphiti_client
 logger = logging.getLogger(__name__)
 
 try:
-    from graphiti_core.nodes import EpisodeType
+    from libs.graphiti_core.nodes import EpisodeType
 except ImportError:
     EpisodeType = None
 

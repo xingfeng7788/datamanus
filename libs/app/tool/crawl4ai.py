@@ -9,8 +9,8 @@ import asyncio
 from typing import List, Union
 from urllib.parse import urlparse
 
-from app.logger import logger
-from app.tool.base import BaseTool, ToolResult
+from libs.app.logger import logger
+from libs.app.tool.base import BaseTool, ToolResult
 
 
 class Crawl4aiTool(BaseTool):

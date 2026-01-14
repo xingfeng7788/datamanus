@@ -2,20 +2,20 @@ from typing import Dict, List, Optional
 
 from pydantic import Field, model_validator
 
-from app.agent.browser import BrowserContextHelper
-from app.agent.toolcall import ToolCallAgent
-from app.config import config
-from app.daytona.sandbox import create_sandbox, delete_sandbox
-from app.daytona.tool_base import SandboxToolsBase
-from app.logger import logger
-from app.prompt.manus import NEXT_STEP_PROMPT, SYSTEM_PROMPT
-from app.tool import Terminate, ToolCollection
-from app.tool.ask_human import AskHuman
-from app.tool.mcp import MCPClients, MCPClientTool
-from app.tool.sandbox.sb_browser_tool import SandboxBrowserTool
-from app.tool.sandbox.sb_files_tool import SandboxFilesTool
-from app.tool.sandbox.sb_shell_tool import SandboxShellTool
-from app.tool.sandbox.sb_vision_tool import SandboxVisionTool
+from libs.app.agent.browser import BrowserContextHelper
+from libs.app.agent.toolcall import ToolCallAgent
+from libs.app.config import config
+from libs.app.daytona.sandbox import create_sandbox, delete_sandbox
+from libs.app.daytona.tool_base import SandboxToolsBase
+from libs.app.logger import logger
+from libs.app.prompt.manus import NEXT_STEP_PROMPT, SYSTEM_PROMPT
+from libs.app.tool import Terminate, ToolCollection
+from libs.app.tool.ask_human import AskHuman
+from libs.app.tool.mcp import MCPClients, MCPClientTool
+from libs.app.tool.sandbox.sb_browser_tool import SandboxBrowserTool
+from libs.app.tool.sandbox.sb_files_tool import SandboxFilesTool
+from libs.app.tool.sandbox.sb_shell_tool import SandboxShellTool
+from libs.app.tool.sandbox.sb_vision_tool import SandboxVisionTool
 
 
 class SandboxManus(ToolCallAgent):

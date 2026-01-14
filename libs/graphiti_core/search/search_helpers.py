@@ -14,9 +14,9 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
-from graphiti_core.edges import EntityEdge
-from graphiti_core.prompts.prompt_helpers import to_prompt_json
-from graphiti_core.search.search_config import SearchResults
+from libs.graphiti_core.edges import EntityEdge
+from libs.graphiti_core.prompts.prompt_helpers import to_prompt_json
+from libs.graphiti_core.search.search_config import SearchResults
 
 
 def format_edge_date_range(edge: EntityEdge) -> str:

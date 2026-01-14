@@ -10,9 +10,9 @@ import docker
 from docker.errors import NotFound
 from docker.models.containers import Container
 
-from app.config import SandboxSettings
-from app.sandbox.core.exceptions import SandboxTimeoutError
-from app.sandbox.core.terminal import AsyncDockerizedTerminal
+from libs.app.config import SandboxSettings
+from libs.app.sandbox.core.exceptions import SandboxTimeoutError
+from libs.app.sandbox.core.terminal import AsyncDockerizedTerminal
 
 
 class DockerSandbox:

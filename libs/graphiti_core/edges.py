@@ -25,11 +25,11 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 from typing_extensions import LiteralString
 
-from graphiti_core.driver.driver import GraphDriver, GraphProvider
-from graphiti_core.embedder import EmbedderClient
-from graphiti_core.errors import EdgeNotFoundError, GroupsEdgesNotFoundError
-from graphiti_core.helpers import EMBEDDING_BATCH_SIZE, parse_db_date
-from graphiti_core.models.edges.edge_db_queries import (
+from libs.graphiti_core.driver.driver import GraphDriver, GraphProvider
+from libs.graphiti_core.embedder import EmbedderClient
+from libs.graphiti_core.errors import EdgeNotFoundError, GroupsEdgesNotFoundError
+from libs.graphiti_core.helpers import EMBEDDING_BATCH_SIZE, parse_db_date
+from libs.graphiti_core.models.edges.edge_db_queries import (
     COMMUNITY_EDGE_RETURN,
     EPISODIC_EDGE_RETURN,
     EPISODIC_EDGE_SAVE,
@@ -37,7 +37,7 @@ from graphiti_core.models.edges.edge_db_queries import (
     get_entity_edge_return_query,
     get_entity_edge_save_query,
 )
-from graphiti_core.nodes import Node
+from libs.graphiti_core.nodes import Node
 
 logger = logging.getLogger(__name__)
 

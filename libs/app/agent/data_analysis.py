@@ -1,12 +1,12 @@
 from pydantic import Field
 
-from app.agent.toolcall import ToolCallAgent
-from app.config import config
-from app.prompt.visualization import NEXT_STEP_PROMPT, SYSTEM_PROMPT
-from app.tool import Terminate, ToolCollection
-from app.tool.chart_visualization.chart_prepare import VisualizationPrepare
-from app.tool.chart_visualization.data_visualization import DataVisualization
-from app.tool.chart_visualization.python_execute import NormalPythonExecute
+from libs.app.agent.toolcall import ToolCallAgent
+from libs.app.config import config
+from libs.app.prompt.visualization import NEXT_STEP_PROMPT, SYSTEM_PROMPT
+from libs.app.tool import Terminate, ToolCollection
+from libs.app.tool.chart_visualization.chart_prepare import VisualizationPrepare
+from libs.app.tool.chart_visualization.data_visualization import DataVisualization
+from libs.app.tool.chart_visualization.python_execute import NormalPythonExecute
 
 
 class DataAnalysis(ToolCallAgent):

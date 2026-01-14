@@ -2,7 +2,7 @@ from typing import Any, Dict, Optional, Type, List
 import json
 from pydantic import BaseModel, Field, create_model
 from langchain_core.tools import BaseTool, ToolException
-from app.tool.base import BaseTool as OpenManusBaseTool, ToolResult
+from libs.app.tool.base import BaseTool as OpenManusBaseTool, ToolResult
 
 TYPE_MAPPING = {
     "string": str,

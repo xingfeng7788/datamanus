@@ -19,7 +19,7 @@ from collections.abc import Iterable
 from openai import AsyncAzureOpenAI, AsyncOpenAI
 from openai.types import EmbeddingModel
 
-from graphiti_core.helpers import EMBEDDING_BATCH_SIZE
+from libs.graphiti_core.helpers import EMBEDDING_BATCH_SIZE
 
 from .client import EmbedderClient, EmbedderConfig
 

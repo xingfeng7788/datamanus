@@ -19,9 +19,9 @@ import inspect
 from collections.abc import Awaitable, Callable
 from typing import Any, TypeVar
 
-from graphiti_core.driver.driver import GraphProvider
-from graphiti_core.helpers import semaphore_gather
-from graphiti_core.search.search_config import SearchResults
+from libs.graphiti_core.driver.driver import GraphProvider
+from libs.graphiti_core.helpers import semaphore_gather
+from libs.graphiti_core.search.search_config import SearchResults
 
 F = TypeVar('F', bound=Callable[..., Awaitable[Any]])
 

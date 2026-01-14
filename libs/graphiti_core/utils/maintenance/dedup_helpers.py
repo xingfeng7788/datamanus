@@ -26,7 +26,7 @@ from hashlib import blake2b
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from graphiti_core.nodes import EntityNode
+    from libs.graphiti_core.nodes import EntityNode
 
 _NAME_ENTROPY_THRESHOLD = 1.5
 _MIN_NAME_LENGTH = 6

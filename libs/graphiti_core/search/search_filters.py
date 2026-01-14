@@ -20,7 +20,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from graphiti_core.driver.driver import GraphProvider
+from libs.graphiti_core.driver.driver import GraphProvider
 
 
 class ComparisonOperator(Enum):

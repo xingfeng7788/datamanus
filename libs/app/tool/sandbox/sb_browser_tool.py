@@ -7,13 +7,13 @@ from typing import Optional  # Add this import for Optional
 from PIL import Image
 from pydantic import Field
 
-from app.daytona.tool_base import (  # Ensure Sandbox is imported correctly
+from libs.app.daytona.tool_base import (  # Ensure Sandbox is imported correctly
     Sandbox,
     SandboxToolsBase,
     ThreadMessage,
 )
-from app.tool.base import ToolResult
-from app.utils.logger import logger
+from libs.app.tool.base import ToolResult
+from libs.app.utils.logger import logger
 
 
 # Context = TypeVar("Context")

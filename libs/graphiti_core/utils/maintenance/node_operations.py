@@ -21,39 +21,39 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from graphiti_core.graphiti_types import GraphitiClients
-from graphiti_core.helpers import semaphore_gather
-from graphiti_core.llm_client import LLMClient
-from graphiti_core.llm_client.config import ModelSize
-from graphiti_core.nodes import (
+from libs.graphiti_core.graphiti_types import GraphitiClients
+from libs.graphiti_core.helpers import semaphore_gather
+from libs.graphiti_core.llm_client import LLMClient
+from libs.graphiti_core.llm_client.config import ModelSize
+from libs.graphiti_core.nodes import (
     EntityNode,
     EpisodeType,
     EpisodicNode,
     create_entity_node_embeddings,
 )
-from graphiti_core.prompts import prompt_library
-from graphiti_core.prompts.dedupe_nodes import NodeDuplicate, NodeResolutions
-from graphiti_core.prompts.extract_nodes import (
+from libs.graphiti_core.prompts import prompt_library
+from libs.graphiti_core.prompts.dedupe_nodes import NodeDuplicate, NodeResolutions
+from libs.graphiti_core.prompts.extract_nodes import (
     EntitySummary,
     ExtractedEntities,
     ExtractedEntity,
     MissedEntities,
 )
-from graphiti_core.search.search import search
-from graphiti_core.search.search_config import SearchResults
-from graphiti_core.search.search_config_recipes import NODE_HYBRID_SEARCH_RRF
-from graphiti_core.search.search_filters import SearchFilters
-from graphiti_core.utils.datetime_utils import utc_now
-from graphiti_core.utils.maintenance.dedup_helpers import (
+from libs.graphiti_core.search.search import search
+from libs.graphiti_core.search.search_config import SearchResults
+from libs.graphiti_core.search.search_config_recipes import NODE_HYBRID_SEARCH_RRF
+from libs.graphiti_core.search.search_filters import SearchFilters
+from libs.graphiti_core.utils.datetime_utils import utc_now
+from libs.graphiti_core.utils.maintenance.dedup_helpers import (
     DedupCandidateIndexes,
     DedupResolutionState,
     _build_candidate_indexes,
     _resolve_with_similarity,
 )
-from graphiti_core.utils.maintenance.edge_operations import (
+from libs.graphiti_core.utils.maintenance.edge_operations import (
     filter_existing_duplicate_of_edges,
 )
-from graphiti_core.utils.text_utils import MAX_SUMMARY_CHARS, truncate_at_sentence
+from libs.graphiti_core.utils.text_utils import MAX_SUMMARY_CHARS, truncate_at_sentence
 
 logger = logging.getLogger(__name__)
 

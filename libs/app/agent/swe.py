@@ -2,9 +2,9 @@ from typing import List
 
 from pydantic import Field
 
-from app.agent.toolcall import ToolCallAgent
-from app.prompt.swe import SYSTEM_PROMPT
-from app.tool import Bash, StrReplaceEditor, Terminate, ToolCollection
+from libs.app.agent.toolcall import ToolCallAgent
+from libs.app.prompt.swe import SYSTEM_PROMPT
+from libs.app.tool import Bash, StrReplaceEditor, Terminate, ToolCollection
 
 
 class SWEAgent(ToolCallAgent):

@@ -6,9 +6,9 @@ from typing import Dict, Optional, Set
 import docker
 from docker.errors import APIError, ImageNotFound
 
-from app.config import SandboxSettings
-from app.logger import logger
-from app.sandbox.core.sandbox import DockerSandbox
+from libs.app.config import SandboxSettings
+from libs.app.logger import logger
+from libs.app.sandbox.core.sandbox import DockerSandbox
 
 
 class SandboxManager:

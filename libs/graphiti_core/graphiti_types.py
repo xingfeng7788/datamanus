@@ -16,11 +16,11 @@ limitations under the License.
 
 from pydantic import BaseModel, ConfigDict
 
-from graphiti_core.cross_encoder import CrossEncoderClient
-from graphiti_core.driver.driver import GraphDriver
-from graphiti_core.embedder import EmbedderClient
-from graphiti_core.llm_client import LLMClient
-from graphiti_core.tracer import Tracer
+from libs.graphiti_core.cross_encoder import CrossEncoderClient
+from libs.graphiti_core.driver.driver import GraphDriver
+from libs.graphiti_core.embedder import EmbedderClient
+from libs.graphiti_core.llm_client import LLMClient
+from libs.graphiti_core.tracer import Tracer
 
 
 class GraphitiClients(BaseModel):

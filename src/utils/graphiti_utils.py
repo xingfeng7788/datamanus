@@ -1,8 +1,8 @@
 import logging
 import asyncio
 from openai import AsyncOpenAI
-from graphiti_core.cross_encoder.openai_reranker_client import OpenAIRerankerClient
-from graphiti_core.llm_client.openai_generic_client import OpenAIGenericClient
+from libs.graphiti_core.cross_encoder.openai_reranker_client import OpenAIRerankerClient
+from libs.graphiti_core.llm_client.openai_generic_client import OpenAIGenericClient
 
 from src.config.env import (
     GRAPH_DB_URL,
@@ -18,9 +18,9 @@ from src.config.env import (
 logger = logging.getLogger(__name__)
 
 try:
-    from graphiti_core import Graphiti
-    from graphiti_core.embedder import OpenAIEmbedderConfig, OpenAIEmbedder
-    from graphiti_core.llm_client import LLMConfig
+    from libs.graphiti_core import Graphiti
+    from libs.graphiti_core.embedder import OpenAIEmbedderConfig, OpenAIEmbedder
+    from libs.graphiti_core.llm_client import LLMConfig
 except ImportError:
     logger.warning("graphiti-core not installed.")
     Graphiti = None

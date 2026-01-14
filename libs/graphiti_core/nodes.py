@@ -26,14 +26,14 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 from typing_extensions import LiteralString
 
-from graphiti_core.driver.driver import (
+from libs.graphiti_core.driver.driver import (
     GraphDriver,
     GraphProvider,
 )
-from graphiti_core.embedder import EmbedderClient
-from graphiti_core.errors import NodeNotFoundError
-from graphiti_core.helpers import parse_db_date
-from graphiti_core.models.nodes.node_db_queries import (
+from libs.graphiti_core.embedder import EmbedderClient
+from libs.graphiti_core.errors import NodeNotFoundError
+from libs.graphiti_core.helpers import parse_db_date
+from libs.graphiti_core.models.nodes.node_db_queries import (
     COMMUNITY_NODE_RETURN,
     COMMUNITY_NODE_RETURN_NEPTUNE,
     EPISODIC_NODE_RETURN,
@@ -43,7 +43,7 @@ from graphiti_core.models.nodes.node_db_queries import (
     get_entity_node_save_query,
     get_episode_node_save_query,
 )
-from graphiti_core.utils.datetime_utils import utc_now
+from libs.graphiti_core.utils.datetime_utils import utc_now
 
 logger = logging.getLogger(__name__)
 

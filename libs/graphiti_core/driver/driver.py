@@ -24,8 +24,8 @@ from typing import Any
 
 from dotenv import load_dotenv
 
-from graphiti_core.driver.graph_operations.graph_operations import GraphOperationsInterface
-from graphiti_core.driver.search_interface.search_interface import SearchInterface
+from libs.graphiti_core.driver.graph_operations.graph_operations import GraphOperationsInterface
+from libs.graphiti_core.driver.search_interface.search_interface import SearchInterface
 
 logger = logging.getLogger(__name__)
 

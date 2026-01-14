@@ -33,9 +33,9 @@ else:
             'Install it with: pip install graphiti-core[falkordb]'
         ) from None
 
-from graphiti_core.driver.driver import GraphDriver, GraphDriverSession, GraphProvider
-from graphiti_core.graph_queries import get_fulltext_indices, get_range_indices
-from graphiti_core.utils.datetime_utils import convert_datetimes_to_strings
+from libs.graphiti_core.driver.driver import GraphDriver, GraphDriverSession, GraphProvider
+from libs.graphiti_core.graph_queries import get_fulltext_indices, get_range_indices
+from libs.graphiti_core.utils.datetime_utils import convert_datetimes_to_strings
 
 logger = logging.getLogger(__name__)
 

@@ -2,12 +2,12 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from pydantic import Field
 
-from app.agent.toolcall import ToolCallAgent
-from app.logger import logger
-from app.prompt.mcp import MULTIMEDIA_RESPONSE_PROMPT, NEXT_STEP_PROMPT, SYSTEM_PROMPT
-from app.schema import AgentState, Message
-from app.tool.base import ToolResult
-from app.tool.mcp import MCPClients
+from libs.app.agent.toolcall import ToolCallAgent
+from libs.app.logger import logger
+from libs.app.prompt.mcp import MULTIMEDIA_RESPONSE_PROMPT, NEXT_STEP_PROMPT, SYSTEM_PROMPT
+from libs.app.schema import AgentState, Message
+from libs.app.tool.base import ToolResult
+from libs.app.tool.mcp import MCPClients
 
 
 class MCPAgent(ToolCallAgent):

@@ -16,7 +16,7 @@ limitations under the License.
 
 from typing import Any
 
-from graphiti_core.driver.driver import GraphProvider
+from libs.graphiti_core.driver.driver import GraphProvider
 
 
 def get_episode_node_save_query(provider: GraphProvider) -> str:

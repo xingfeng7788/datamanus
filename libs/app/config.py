@@ -1,10 +1,15 @@
 import json
 import threading
 import tomllib
+import os
 from pathlib import Path
 from typing import Dict, List, Optional
 
 from pydantic import BaseModel, Field
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 
 def get_project_root() -> Path:
@@ -231,85 +236,142 @@ class Config:
             return tomllib.load(f)
 
     def _load_initial_config(self):
-        raw_config = self._load_config()
+        # Fallback to loading from TOML if available
+        try:
+            raw_config = self._load_config()
+        except FileNotFoundError:
+            raw_config = {}
+
+        # --- LLM Settings ---
         base_llm = raw_config.get("llm", {})
+        
+        # Helper to get from Env or TOML
+        def get_setting(env_key, toml_dict, key, default=None):
+            val = os.getenv(env_key)
+            if val is not None:
+                # Handle boolean strings
+                if str(val).lower() in ("true", "1"): return True
+                if str(val).lower() in ("false", "0"): return False
+                # Handle numeric strings if default is number
+                if isinstance(default, int):
+                    try: return int(val)
+                    except: pass
+                if isinstance(default, float):
+                    try: return float(val)
+                    except: pass
+                return val
+            return toml_dict.get(key, default)
+
+        default_settings = {
+            "model": get_setting("LLM_MODEL", base_llm, "model"),
+            "base_url": get_setting("LLM_BASE_URL", base_llm, "base_url"),
+            "api_key": get_setting("LLM_API_KEY", base_llm, "api_key"),
+            "max_tokens": get_setting("LLM_MAX_TOKENS", base_llm, "max_tokens", 4096),
+            "max_input_tokens": get_setting("LLM_MAX_INPUT_TOKENS", base_llm, "max_input_tokens"),
+            "temperature": get_setting("LLM_TEMPERATURE", base_llm, "temperature", 1.0),
+            "api_type": get_setting("LLM_API_TYPE", base_llm, "api_type", ""),
+            "api_version": get_setting("LLM_API_VERSION", base_llm, "api_version", ""),
+        }
+
+        # Handle specific LLM overrides (like vision) from env vars if defined
+        # We assume a fixed set of overrides or check TOML for others
         llm_overrides = {
             k: v for k, v in raw_config.get("llm", {}).items() if isinstance(v, dict)
         }
+        
+        # Check for specific Vision override in Env
+        vision_model = os.getenv("LLM_VISION_MODEL")
+        if vision_model:
+            vision_settings = default_settings.copy()
+            vision_settings["model"] = vision_model
+            if os.getenv("LLM_VISION_BASE_URL"): vision_settings["base_url"] = os.getenv("LLM_VISION_BASE_URL")
+            if os.getenv("LLM_VISION_API_KEY"): vision_settings["api_key"] = os.getenv("LLM_VISION_API_KEY")
+            if os.getenv("LLM_VISION_MAX_TOKENS"): 
+                try: vision_settings["max_tokens"] = int(os.getenv("LLM_VISION_MAX_TOKENS"))
+                except: pass
+            if os.getenv("LLM_VISION_TEMPERATURE"): 
+                try: vision_settings["temperature"] = float(os.getenv("LLM_VISION_TEMPERATURE"))
+                except: pass
+            llm_overrides["vision"] = vision_settings
 
-        default_settings = {
-            "model": base_llm.get("model"),
-            "base_url": base_llm.get("base_url"),
-            "api_key": base_llm.get("api_key"),
-            "max_tokens": base_llm.get("max_tokens", 4096),
-            "max_input_tokens": base_llm.get("max_input_tokens"),
-            "temperature": base_llm.get("temperature", 1.0),
-            "api_type": base_llm.get("api_type", ""),
-            "api_version": base_llm.get("api_version", ""),
-        }
-
-        # handle browser config.
+        # --- Browser Config ---
         browser_config = raw_config.get("browser", {})
+        
         browser_settings = None
-
-        if browser_config:
-            # handle proxy settings.
+        # Check if any browser env var is set or toml config exists
+        if browser_config or any(k.startswith("BROWSER_") for k in os.environ):
             proxy_config = browser_config.get("proxy", {})
             proxy_settings = None
-
-            if proxy_config and proxy_config.get("server"):
+            
+            p_server = os.getenv("BROWSER_PROXY_SERVER") or proxy_config.get("server")
+            if p_server:
                 proxy_settings = ProxySettings(
-                    **{
-                        k: v
-                        for k, v in proxy_config.items()
-                        if k in ["server", "username", "password"] and v
-                    }
+                    server=p_server,
+                    username=os.getenv("BROWSER_PROXY_USERNAME") or proxy_config.get("username"),
+                    password=os.getenv("BROWSER_PROXY_PASSWORD") or proxy_config.get("password")
                 )
 
-            # filter valid browser config parameters.
-            valid_browser_params = {
-                k: v
-                for k, v in browser_config.items()
-                if k in BrowserSettings.__annotations__ and v is not None
-            }
+            browser_settings = BrowserSettings(
+                headless=get_setting("BROWSER_HEADLESS", browser_config, "headless", False),
+                disable_security=get_setting("BROWSER_DISABLE_SECURITY", browser_config, "disable_security", True),
+                extra_chromium_args=browser_config.get("extra_chromium_args", []), # List handling might need explicit parsing if env var
+                chrome_instance_path=get_setting("BROWSER_CHROME_INSTANCE_PATH", browser_config, "chrome_instance_path"),
+                wss_url=get_setting("BROWSER_WSS_URL", browser_config, "wss_url"),
+                cdp_url=get_setting("BROWSER_CDP_URL", browser_config, "cdp_url"),
+                max_content_length=get_setting("BROWSER_MAX_CONTENT_LENGTH", browser_config, "max_content_length", 2000),
+                proxy=proxy_settings
+            )
 
-            # if there is proxy settings, add it to the parameters.
-            if proxy_settings:
-                valid_browser_params["proxy"] = proxy_settings
-
-            # only create BrowserSettings when there are valid parameters.
-            if valid_browser_params:
-                browser_settings = BrowserSettings(**valid_browser_params)
-
+        # --- Search Config ---
         search_config = raw_config.get("search", {})
         search_settings = None
-        if search_config:
-            search_settings = SearchSettings(**search_config)
+        if search_config or any(k.startswith("SEARCH_") for k in os.environ):
+            search_settings = SearchSettings(
+                engine=get_setting("SEARCH_ENGINE", search_config, "engine", "Google"),
+                # fallback_engines handling omitted for brevity in env var parsing for lists
+                retry_delay=get_setting("SEARCH_RETRY_DELAY", search_config, "retry_delay", 60),
+                max_retries=get_setting("SEARCH_MAX_RETRIES", search_config, "max_retries", 3),
+                lang=get_setting("SEARCH_LANG", search_config, "lang", "en"),
+                country=get_setting("SEARCH_COUNTRY", search_config, "country", "us")
+            )
+
+        # --- Sandbox Config ---
         sandbox_config = raw_config.get("sandbox", {})
-        if sandbox_config:
-            sandbox_settings = SandboxSettings(**sandbox_config)
-        else:
-            sandbox_settings = SandboxSettings()
+        sandbox_settings = SandboxSettings(
+            use_sandbox=get_setting("SANDBOX_USE_SANDBOX", sandbox_config, "use_sandbox", False),
+            image=get_setting("SANDBOX_IMAGE", sandbox_config, "image", "python:3.12-slim"),
+            work_dir=get_setting("SANDBOX_WORK_DIR", sandbox_config, "work_dir", "/workspace"),
+            memory_limit=get_setting("SANDBOX_MEMORY_LIMIT", sandbox_config, "memory_limit", "512m"),
+            cpu_limit=get_setting("SANDBOX_CPU_LIMIT", sandbox_config, "cpu_limit", 1.0),
+            timeout=get_setting("SANDBOX_TIMEOUT", sandbox_config, "timeout", 300),
+            network_enabled=get_setting("SANDBOX_NETWORK_ENABLED", sandbox_config, "network_enabled", False)
+        )
+
+        # --- Daytona Config ---
         daytona_config = raw_config.get("daytona", {})
-        if daytona_config:
-            daytona_settings = DaytonaSettings(**daytona_config)
-        else:
-            daytona_settings = DaytonaSettings()
+        daytona_settings = DaytonaSettings(
+            daytona_api_key=get_setting("DAYTONA_API_KEY", daytona_config, "daytona_api_key", ""),
+            daytona_server_url=get_setting("DAYTONA_SERVER_URL", daytona_config, "daytona_server_url", "https://app.daytona.io/api"),
+            daytona_target=get_setting("DAYTONA_TARGET", daytona_config, "daytona_target", "us"),
+            sandbox_image_name=get_setting("DAYTONA_SANDBOX_IMAGE_NAME", daytona_config, "sandbox_image_name", "whitezxj/sandbox:0.1.0"),
+            sandbox_entrypoint=get_setting("DAYTONA_SANDBOX_ENTRYPOINT", daytona_config, "sandbox_entrypoint", "/usr/bin/supervisord -n -c /etc/supervisor/conf.d/supervisord.conf"),
+            VNC_password=get_setting("DAYTONA_VNC_PASSWORD", daytona_config, "VNC_password", "123456")
+        )
 
+        # --- MCP Config ---
         mcp_config = raw_config.get("mcp", {})
-        mcp_settings = None
-        if mcp_config:
-            # Load server configurations from JSON
-            mcp_config["servers"] = MCPSettings.load_server_config()
-            mcp_settings = MCPSettings(**mcp_config)
-        else:
-            mcp_settings = MCPSettings(servers=MCPSettings.load_server_config())
+        mcp_servers = MCPSettings.load_server_config() # Keep loading JSON for servers as it's complex structure
+        mcp_settings = MCPSettings(
+            server_reference=get_setting("MCP_SERVER_REFERENCE", mcp_config, "server_reference", "app.mcp.server"),
+            servers=mcp_servers
+        )
 
-        run_flow_config = raw_config.get("runflow")
-        if run_flow_config:
-            run_flow_settings = RunflowSettings(**run_flow_config)
-        else:
-            run_flow_settings = RunflowSettings()
+        # --- Runflow Config ---
+        run_flow_config = raw_config.get("runflow", {})
+        run_flow_settings = RunflowSettings(
+            use_data_analysis_agent=get_setting("RUNFLOW_USE_DATA_ANALYSIS_AGENT", run_flow_config, "use_data_analysis_agent", False)
+        )
+
         config_dict = {
             "llm": {
                 "default": default_settings,

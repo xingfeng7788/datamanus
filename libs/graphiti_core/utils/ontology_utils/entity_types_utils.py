@@ -16,8 +16,8 @@ limitations under the License.
 
 from pydantic import BaseModel
 
-from graphiti_core.errors import EntityTypeValidationError
-from graphiti_core.nodes import EntityNode
+from libs.graphiti_core.errors import EntityTypeValidationError
+from libs.graphiti_core.nodes import EntityNode
 
 
 def validate_entity_types(

@@ -7,8 +7,8 @@ from typing import Optional
 from PIL import Image
 from pydantic import Field
 
-from app.daytona.tool_base import Sandbox, SandboxToolsBase, ThreadMessage
-from app.tool.base import ToolResult
+from libs.app.daytona.tool_base import Sandbox, SandboxToolsBase, ThreadMessage
+from libs.app.tool.base import ToolResult
 
 
 # 最大文件大小（原图10MB，压缩后5MB）

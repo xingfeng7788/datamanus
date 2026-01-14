@@ -6,10 +6,10 @@ from typing import Any, Hashable
 import pandas as pd
 from pydantic import Field, model_validator
 
-from app.config import config
-from app.llm import LLM
-from app.logger import logger
-from app.tool.base import BaseTool
+from libs.app.config import config
+from libs.app.llm import LLM
+from libs.app.logger import logger
+from libs.app.tool.base import BaseTool
 
 
 class DataVisualization(BaseTool):
