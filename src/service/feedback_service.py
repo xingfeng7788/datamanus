@@ -1,6 +1,7 @@
 import logging
 import asyncio
 from datetime import datetime, timezone
+from src.utils.datetime_utils import get_cst_now
 from src.utils.graphiti_utils import get_graphiti_client
 
 logger = logging.getLogger(__name__)
@@ -30,7 +31,7 @@ async def ingest_like_event(message_id: str, question: str, answer: str):
             episode_body=episode_body,
             source=EpisodeType.text,
             source_description=f"User feedback (Like) on message {message_id}",
-            reference_time=datetime.now(timezone.utc),
+            reference_time=get_cst_now(),
         )
         
         return {"status": "success", "message": f"Ingested like for message {message_id}"}

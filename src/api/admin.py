@@ -237,3 +237,51 @@ def delete_asset(path: str, _: User = Depends(get_admin_user)):
         os.remove(safe_path)
         return {"message": "File deleted"}
     raise HTTPException(status_code=404, detail="File not found")
+
+# --- Knowledge Graph Management ---
+
+from src.models.admin import KnowledgeGraph
+from datetime import datetime
+
+class KnowledgeGraphResponse(BaseModel):
+    id: int
+    name: str
+    status: str
+    database_id: int
+    error_message: Optional[str] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True
+
+class KnowledgeGraphUpdate(BaseModel):
+    name: str
+
+@router.get("/knowledge-graphs", response_model=List[KnowledgeGraphResponse])
+def get_knowledge_graphs(db: Session = Depends(get_db), _: User = Depends(get_admin_user)):
+    return db.query(KnowledgeGraph).order_by(KnowledgeGraph.created_at.desc()).all()
+
+@router.put("/knowledge-graphs/{kg_id}", response_model=KnowledgeGraphResponse)
+def update_knowledge_graph(kg_id: int, kg_update: KnowledgeGraphUpdate, db: Session = Depends(get_db), _: User = Depends(get_admin_user)):
+    kg = db.query(KnowledgeGraph).filter(KnowledgeGraph.id == kg_id).first()
+    if not kg:
+        raise HTTPException(status_code=404, detail="Knowledge Graph not found")
+    
+    kg.name = kg_update.name
+    db.commit()
+    db.refresh(kg)
+    return kg
+
+@router.delete("/knowledge-graphs/{kg_id}")
+def delete_knowledge_graph(kg_id: int, db: Session = Depends(get_db), _: User = Depends(get_admin_user)):
+    kg = db.query(KnowledgeGraph).filter(KnowledgeGraph.id == kg_id).first()
+    if not kg:
+        raise HTTPException(status_code=404, detail="Knowledge Graph not found")
+    
+    # Note: This only deletes the record. Deleting actual graph data from Graphiti/Neo4j is complex
+    # and might require a specialized tool if data segregation is not supported.
+    # For now, we just delete the record.
+    db.delete(kg)
+    db.commit()
+    return {"message": "Knowledge Graph deleted"}

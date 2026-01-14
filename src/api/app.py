@@ -38,6 +38,8 @@ from sqlalchemy.orm import Session
 import jwt
 from src.service.auth import SECRET_KEY, ALGORITHM
 
+from src.utils.datetime_utils import get_cst_now
+
 # Configure logging
 logger = logging.getLogger(__name__)
 
@@ -153,17 +155,105 @@ async def like_message(request: LikeRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+from fastapi import BackgroundTasks
+from src.models.admin import KnowledgeGraph, DatabaseConfig
+from src.database import SessionLocal
+
+class IngestRequest(BaseModel):
+    name: str
+    database_id: int
+
+async def process_ingestion(kg_id: int, db_id: int):
+    """
+    Background task to process database metadata ingestion.
+    """
+    db = SessionLocal()
+    try:
+        kg = db.query(KnowledgeGraph).filter(KnowledgeGraph.id == kg_id).first()
+        db_config = db.query(DatabaseConfig).filter(DatabaseConfig.id == db_id).first()
+        
+        if not kg or not db_config:
+            logger.error(f"Ingestion task failed: KG {kg_id} or DB {db_id} not found")
+            if kg:
+                kg.status = "failed"
+                kg.error_message = "Database config or KG record not found"
+                db.commit()
+            return
+
+        kg.status = "processing"
+        db.commit()
+
+        # Call tool
+        logger.info(f"Invoking ingestion tool for KG {kg_id} using DB {db_config.name}")
+        result = await ingest_database_metadata_tool.ainvoke({
+            "db_type": db_config.db_type,
+            "host": db_config.host,
+            "port": db_config.port,
+            "username": db_config.username,
+            "password": db_config.password,
+            "database": db_config.database
+        })
+
+        # Check result for errors
+        # The tool returns a string starting with "Error" or "Successfully..."
+        result_str = str(result)
+        if result_str.startswith("Error"):
+             kg.status = "failed"
+             kg.error_message = result_str
+        else:
+             kg.status = "completed"
+             kg.error_message = None
+        
+        db.commit()
+        
+    except Exception as e:
+        logger.error(f"Ingestion task failed with exception: {e}")
+        # Re-fetch kg to be safe (in case session became invalid, though we have a fresh one here)
+        # Using the existing session should be fine unless it rolled back
+        try:
+            kg.status = "failed"
+            kg.error_message = str(e)
+            db.commit()
+        except:
+             db.rollback()
+    finally:
+        db.close()
+
 @app.post("/api/ingest/metadata")
-async def ingest_metadata():
+async def ingest_metadata(
+    request: IngestRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user)
+):
     """
     Endpoint to trigger ingestion of database metadata into the knowledge graph.
     """
     try:
-        logger.info("Starting metadata ingestion via API")
-        result = await ingest_database_metadata_tool.ainvoke({})
-        return {"status": "success", "message": result}
+        # Validate DB config exists
+        db_config = db.query(DatabaseConfig).filter(DatabaseConfig.id == request.database_id).first()
+        if not db_config:
+            raise HTTPException(status_code=404, detail="Database configuration not found")
+
+        # Create Knowledge Graph record
+        new_kg = KnowledgeGraph(
+            name=request.name,
+            database_id=request.database_id,
+            status="pending"
+        )
+        db.add(new_kg)
+        db.commit()
+        db.refresh(new_kg)
+        
+        logger.info(f"Starting metadata ingestion for KG {new_kg.id} (DB {request.database_id})")
+        
+        background_tasks.add_task(process_ingestion, new_kg.id, request.database_id)
+        
+        return {"status": "success", "message": "Ingestion started", "id": new_kg.id}
+    except HTTPException:
+        raise
     except Exception as e:
-        logger.error(f"Metadata ingestion failed: {e}")
+        logger.error(f"Metadata ingestion request failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -226,7 +316,7 @@ async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends
                  db.refresh(conversation)
                  conversation_id = conversation.id
             else:
-                 conversation.updated_at = func.now()
+                 conversation.updated_at = get_cst_now()
                  db.commit()
         else:
             conversation = Conversation(user_id=user.id)

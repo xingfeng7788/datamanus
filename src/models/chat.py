@@ -2,8 +2,8 @@ from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Enum
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from src.database import Base
+from src.utils.datetime_utils import get_cst_now
 import enum
-from datetime import datetime
 
 class MessageRole(str, enum.Enum):
     USER = "user"
@@ -16,8 +16,8 @@ class Conversation(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     title = Column(String(255), nullable=True)
-    created_at = Column(DateTime, default=datetime.now)
-    updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now)
+    created_at = Column(DateTime, default=get_cst_now)
+    updated_at = Column(DateTime, default=get_cst_now, onupdate=get_cst_now)
 
     user = relationship("User", backref="conversations")
     messages = relationship("Message", back_populates="conversation", cascade="all, delete-orphan")
@@ -31,6 +31,6 @@ class Message(Base):
     content = Column(Text, nullable=False) # JSON string or plain text
     report = Column(Text, nullable=True) # Final report content (Markdown)
     # We might want to store type (text, image) but content can be a JSON blob for flexibility
-    created_at = Column(DateTime, default=datetime.now)
+    created_at = Column(DateTime, default=get_cst_now)
 
     conversation = relationship("Conversation", back_populates="messages")
