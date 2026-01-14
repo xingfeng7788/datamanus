@@ -65,6 +65,7 @@ dependencies = [
     "unidiff~=0.7.5",
     "uvicorn~=0.34.0",
     "yfinance>=0.2.54",
+    "python-multipart==0.0.21"
 ]
 
 [project.optional-dependencies]

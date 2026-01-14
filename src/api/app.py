@@ -28,6 +28,7 @@ from src.tools import ingest_database_metadata_tool
 from src.service.feedback_service import ingest_like_event
 from src.api.auth import router as auth_router
 from src.api.history import router as history_router
+from src.api.admin import router as admin_router
 from src.database import engine, Base, get_db
 from src.models.user import User
 from src.models.chat import Conversation, Message, MessageRole
@@ -50,6 +51,7 @@ Base.metadata.create_all(bind=engine)
 
 app.include_router(auth_router)
 app.include_router(history_router)
+app.include_router(admin_router)
 
 
 # Add CORS middleware
