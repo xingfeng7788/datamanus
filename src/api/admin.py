@@ -336,45 +336,104 @@ def delete_knowledge_graph(kg_id: int, db: Session = Depends(get_db), _: User = 
     return {"message": "Knowledge Graph deleted"}
 
 @router.get("/knowledge-graphs/{kg_id}/graph")
-async def get_knowledge_graph_data(kg_id: int, db: Session = Depends(get_db), _: User = Depends(get_admin_user)):
+async def get_knowledge_graph_data(
+    kg_id: int, 
+    node_id: Optional[str] = None, 
+    mode: str = "init", # init, expand, focus
+    db: Session = Depends(get_db), 
+    _: User = Depends(get_admin_user)
+):
     kg = db.query(KnowledgeGraph).filter(KnowledgeGraph.id == kg_id).first()
     if not kg:
         raise HTTPException(status_code=404, detail="Knowledge Graph not found")
+    
+    # Get associated database config to determine group_id
+    db_config = db.query(DatabaseConfig).filter(DatabaseConfig.id == kg.database_id).first()
+    if not db_config:
+        raise HTTPException(status_code=404, detail="Associated Database Config not found")
         
     graphiti = get_graphiti_client()
     if not graphiti:
         raise HTTPException(status_code=500, detail="Graphiti client not available")
-        
-    # Query graph data (Limit to avoid overloading)
-    # Using execute_query to fetch raw nodes and relationships
-    query = """
-    MATCH (n)-[r]->(m)
-    RETURN n, r, m
-    LIMIT 300
-    """
+    
+    group_id = db_config.database
     
     try:
-        # Use execute_query from the driver
-        records, summary, keys = await graphiti.driver.execute_query(query)
+        records = []
+        
+        # Helper to run query
+        async def run_query(q, params=None, db_name=None):
+            kwargs = params or {}
+            if db_name:
+                kwargs['database_'] = db_name
+            return await graphiti.driver.execute_query(q, **kwargs)
+
+        if mode == "focus" and node_id:
+            # Focus Mode
+            # Ensure we get the node itself even if isolated, then paths
+            query = """
+            MATCH (n)
+            WHERE n.uuid = $node_id OR elementId(n) = $node_id
+            OPTIONAL MATCH path = (n)-[*1..3]-(m)
+            RETURN n, path LIMIT 300
+            """
+            # Try specific DB first
+            try:
+                records, _, _ = await run_query(query, {"node_id": node_id}, group_id)
+            except Exception:
+                records = []
+            
+            if not records:
+                # Try default DB
+                records, _, _ = await run_query(query, {"node_id": node_id})
+            
+        elif mode == "expand" and node_id:
+            # Expand Mode
+            query = """
+            MATCH (n)-[r]-(m)
+            WHERE (n.uuid = $node_id OR elementId(n) = $node_id)
+            RETURN n, r, m LIMIT 100
+            """
+            try:
+                records, _, _ = await run_query(query, {"node_id": node_id}, group_id)
+            except Exception:
+                records = []
+                
+            if not records:
+                records, _, _ = await run_query(query, {"node_id": node_id})
+            
+        else:
+            # Init / Global view
+            # Strategy 1: Specific Database
+            query_db = """
+            MATCH (n:Entity)-[r]->(m:Entity)
+            RETURN n, r, m
+            LIMIT 300
+            """
+            try:
+                records, _, _ = await run_query(query_db, {}, group_id)
+            except Exception:
+                # Database might not exist or other error
+                records = []
+            
+            # Strategy 2: Default Database via Episodic Group ID
+            if not records:
+                query_default = """
+                MATCH (e:Episodic {group_id: $group_id})-[:MENTIONS]->(n:Entity)
+                OPTIONAL MATCH (n)-[r]-(m:Entity)
+                RETURN n, r, m
+                LIMIT 300
+                """
+                records, _, _ = await run_query(query_default, {"group_id": group_id})
         
         unique_nodes = {}
         links = []
         
-        for record in records:
-            n = record['n']
-            m = record['m']
-            r = record['r']
-            
-            # Use uuid if available, otherwise element_id
+        def process_node(n):
+            if not n: return None
             n_props = dict(n.items())
-            m_props = dict(m.items())
-            
             n_id = n_props.get('uuid', n.element_id)
-            m_id = m_props.get('uuid', m.element_id)
-            
-            # Format label for display
             n_label = list(n.labels)[0] if n.labels else "Node"
-            m_label = list(m.labels)[0] if m.labels else "Node"
             
             if n_id not in unique_nodes:
                 unique_nodes[n_id] = {
@@ -382,32 +441,56 @@ async def get_knowledge_graph_data(kg_id: int, db: Session = Depends(get_db), _:
                     "label": n_label, 
                     "labels": list(n.labels),
                     "properties": n_props,
-                    # Assign color based on label (Entity vs others)
                     "color": "#3b82f6" if "Entity" in n.labels else ("#10b981" if "Episodic" in n.labels else "#f59e0b"),
-                    "val": 5 # size
-                }
-            
-            if m_id not in unique_nodes:
-                 unique_nodes[m_id] = {
-                    "id": m_id,
-                    "label": m_label,
-                    "labels": list(m.labels),
-                    "properties": m_props,
-                    "color": "#3b82f6" if "Entity" in m.labels else ("#10b981" if "Episodic" in m.labels else "#f59e0b"),
                     "val": 5
                 }
-            
-            links.append({
-                "source": n_id,
-                "target": m_id,
-                "type": r.type,
-                "properties": dict(r.items())
-            })
+            return n_id
+
+        for record in records:
+            # Handle 'path' return type from focus query
+            if 'path' in record:
+                # Always process the center node if explicitly returned
+                if 'n' in record:
+                    process_node(record['n'])
+                    
+                path = record['path']
+                if path:
+                    for n in path.nodes:
+                        process_node(n)
+                    for r in path.relationships:
+                        start_node_id = process_node(r.start_node)
+                        end_node_id = process_node(r.end_node)
+                        if start_node_id and end_node_id:
+                            links.append({
+                                "source": start_node_id,
+                                "target": end_node_id,
+                                "type": r.type,
+                                "properties": dict(r.items())
+                            })
+            else:
+                # Standard n, r, m return
+                n = record.get('n')
+                m = record.get('m')
+                r = record.get('r')
+                
+                n_id = process_node(n)
+                m_id = process_node(m)
+                
+                if r and n_id and m_id:
+                     links.append({
+                        "source": n_id,
+                        "target": m_id,
+                        "type": r.type,
+                        "properties": dict(r.items())
+                    })
+                elif n_id:
+                    # Just node, no link (e.g. from Episodic MENTIONS without further connections)
+                    pass
             
         return {"nodes": list(unique_nodes.values()), "links": links}
         
     except Exception as e:
-        # If Graphiti driver API differs, catch it
         import logging
         logging.error(f"Graph query error: {e}")
-        raise HTTPException(status_code=500, detail=f"Graph query failed: {str(e)}")
+        # Return empty instead of error to avoid breaking UI if just no data
+        return {"nodes": [], "links": []}
