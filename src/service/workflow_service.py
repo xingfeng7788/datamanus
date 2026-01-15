@@ -29,6 +29,8 @@ MAX_CACHE_SIZE = 2
 
 async def run_agent_workflow(
     user_input_messages: list,
+    user_profile: dict = None,
+    relevant_memories: str = "",
     debug: bool = False,
     deep_thinking_mode: bool = False,
     search_before_planning: bool = False,
@@ -37,6 +39,8 @@ async def run_agent_workflow(
 
     Args:
         user_input_messages: The user request messages
+        user_profile: User profile tags and summary
+        relevant_memories: Relevant memories retrieved from knowledge graph
         debug: If True, enables debug level logging
 
     Returns:
@@ -70,6 +74,8 @@ async def run_agent_workflow(
             "messages": user_input_messages,
             "deep_thinking_mode": deep_thinking_mode,
             "search_before_planning": search_before_planning,
+            "user_profile": user_profile,
+            "relevant_memories": relevant_memories,
         },
         version="v2",
     ):

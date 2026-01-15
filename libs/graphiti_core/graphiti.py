@@ -702,10 +702,10 @@ class Graphiti:
             group_id = get_default_group_id(self.driver.provider)
         else:
             validate_group_id(group_id)
-            if group_id != self.driver._database:
-                # if group_id is provided, use it as the database name
-                self.driver = self.driver.clone(database=group_id)
-                self.clients.driver = self.driver
+            # if group_id != self.driver._database:
+            #     # if group_id is provided, use it as the database name
+            #     self.driver = self.driver.clone(database=group_id)
+            #     self.clients.driver = self.driver
 
         with self.tracer.start_span('add_episode') as span:
             try:
@@ -893,10 +893,10 @@ class Graphiti:
                     group_id = get_default_group_id(self.driver.provider)
                 else:
                     validate_group_id(group_id)
-                    if group_id != self.driver._database:
-                        # if group_id is provided, use it as the database name
-                        self.driver = self.driver.clone(database=group_id)
-                        self.clients.driver = self.driver
+                    # if group_id != self.driver._database:
+                    #     # if group_id is provided, use it as the database name
+                    #     self.driver = self.driver.clone(database=group_id)
+                    #     self.clients.driver = self.driver
 
                 # Create default edge type map
                 edge_type_map_default = (

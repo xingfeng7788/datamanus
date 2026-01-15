@@ -1,5 +1,5 @@
 from datetime import timedelta
-from typing import Any
+from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
@@ -28,6 +28,8 @@ class UserResponse(BaseModel):
     email: str
     is_active: bool
     is_admin: bool = False
+    tags: Optional[Any] = None
+    summary: Optional[str] = None
 
     class Config:
         from_attributes = True

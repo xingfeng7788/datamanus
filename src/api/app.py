@@ -26,6 +26,7 @@ from src.config import TEAM_MEMBERS
 from src.service.workflow_service import run_agent_workflow
 from src.tools import ingest_database_metadata_tool
 from src.service.feedback_service import ingest_like_event
+from src.service.memory_service import process_user_memory, retrieve_user_memories
 from src.api.auth import router as auth_router
 from src.api.history import router as history_router
 from src.api.admin import router as admin_router
@@ -472,6 +473,25 @@ async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends
                 
                 db.commit()
 
+        # Prepare User Context
+        user_profile = {
+            "tags": user.tags,
+            "summary": user.summary
+        }
+        
+        relevant_memories = ""
+        last_user_query = ""
+        if request.messages:
+            last_msg = request.messages[-1]
+            if last_msg.role == "user":
+                if isinstance(last_msg.content, str):
+                    last_user_query = last_msg.content
+                elif isinstance(last_msg.content, list):
+                    last_user_query = " ".join([item.text for item in last_msg.content if item.type == "text" and item.text])
+        
+        if last_user_query:
+            relevant_memories = await retrieve_user_memories(user.id, last_user_query)
+
         async def event_generator():
             execution_events = []
             report_content = ""
@@ -486,9 +506,11 @@ async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends
 
                 async for event in run_agent_workflow(
                     workflow_messages, # Use the prepared workflow messages
-                    request.debug,
-                    request.deep_thinking_mode,
-                    request.search_before_planning,
+                    user_profile=user_profile,
+                    relevant_memories=relevant_memories,
+                    debug=request.debug,
+                    deep_thinking_mode=request.deep_thinking_mode,
+                    search_before_planning=request.search_before_planning,
                 ):
                     # Check if client is still connected
                     if await req.is_disconnected():
@@ -545,6 +567,14 @@ async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends
                          )
                          db.add(assistant_message)
                          db.commit()
+                         
+                         # Trigger memory processing
+                         full_history = workflow_messages.copy()
+                         if report_content:
+                             full_history.append({"role": "assistant", "content": report_content})
+                         
+                         asyncio.create_task(process_user_memory(user.id, full_history))
+
                      except Exception as e:
                          logger.error(f"Failed to save assistant message: {e}")
                          db.rollback()

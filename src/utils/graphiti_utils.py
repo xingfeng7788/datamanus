@@ -21,11 +21,12 @@ try:
     from libs.graphiti_core import Graphiti
     from libs.graphiti_core.embedder import OpenAIEmbedderConfig, OpenAIEmbedder
     from libs.graphiti_core.llm_client import LLMConfig
+    from libs.graphiti_core.driver.neo4j_driver import Neo4jDriver
 except ImportError:
     logger.warning("graphiti-core not installed.")
     Graphiti = None
 
-def get_graphiti_client():
+def get_graphiti_client(database_name: str = "neo4j"):
     """
     Initialize and return a Graphiti client instance.
     """
@@ -68,13 +69,24 @@ def get_graphiti_client():
         config=rerank_llm_config
     )
     
+    driver = Neo4jDriver(
+        uri=GRAPH_DB_URL,
+        user=GRAPH_DB_USER,
+        password=GRAPH_DB_PASSWORD,
+        database=database_name
+    )
+    
     graphiti = Graphiti(
-        GRAPH_DB_URL, 
-        GRAPH_DB_USER, 
-        GRAPH_DB_PASSWORD, 
+        graph_driver=driver,
         llm_client=llm_client, 
         embedder=embedding_llm,
         cross_encoder=rerank_client,
     )
     
     return graphiti
+
+def get_memory_graphiti_client():
+    """
+    Returns a Graphiti client connected to the 'memory' database.
+    """
+    return get_graphiti_client(database_name="memory")

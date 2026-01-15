@@ -20,4 +20,20 @@ def apply_prompt_template(prompt_name: str, state: AgentState) -> list:
         input_variables=["CURRENT_TIME"],
         template=get_prompt_template(prompt_name),
     ).format(CURRENT_TIME=datetime.now().strftime("%a %b %d %Y %H:%M:%S %z"), **state)
-    return [{"role": "system", "content": system_prompt}] + state["messages"]
+    
+    # Inject User Profile & Memory if available
+    user_context = ""
+    if state.get("user_profile"):
+        profile = state["user_profile"]
+        if profile:
+            tags = profile.get("tags", [])
+            summary = profile.get("summary", "")
+            user_context += f"\n\n# User Context\nUser Tags: {', '.join(tags) if tags else 'None'}\nUser Persona: {summary}\n"
+        
+    if state.get("relevant_memories"):
+        user_context += f"\n\n# Relevant Memories\n{state['relevant_memories']}\n"
+        
+    if user_context:
+        user_context += "\nPlease adapt your response style and content based on the User Context and Memories above."
+        
+    return [{"role": "system", "content": system_prompt + user_context}] + state["messages"]
