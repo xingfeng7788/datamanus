@@ -87,6 +87,11 @@ async def retrieve_knowledge_tool(
 
     try:
         # 1. 执行结合语义相似性和 BM25 检索的混合搜索 默认返回top10
+        """
+        对知识图谱进行混合搜索。
+        该方法对图执行搜索查询，将向量和
+        基于文本的搜索技术用于检索相关事实，并将边缘返回字符串。
+        """
         results = await graphiti.search(query)
         if not results:
             results_text.append("No results found.")
@@ -103,26 +108,32 @@ async def retrieve_knowledge_tool(
             )
             
             if reranked_results:
-                results_text.append(f"\n### Reranked Results (Center Node: {center_node_uuid}):")
+                results_text.append(f"\n###  重新排序的结果（中心节点）: {center_node_uuid}):")
                 for i, result in enumerate(reranked_results):
                     results_text.append(f"{i+1}. {result.fact}")
 
         # 3. 使用节点搜索
+        """
+        search_（替换_search）是我们的高级搜索方法，返回图对象（节点和边）
+        而不是一堆事实。该终端允许终端用户使用更高级的功能，如过滤器和
+        图中不同层的搜索和重新排序方法不同。
+        """
         node_search_config = NODE_HYBRID_SEARCH_RRF.model_copy(deep=True)
         node_search_config.limit = 5
         
-        node_search_results = await graphiti._search(
+        node_search_results = await graphiti.search_(
             query=query,
             config=node_search_config,
         )
 
         if node_search_results.nodes:
-            results_text.append(f"\n### Node Search Results:")
+            results_text.append(f"\n### 图对象计算结果:")
             for node in node_search_results.nodes:
                 node_summary = node.summary[:200] + '...' if len(node.summary) > 200 else node.summary
                 results_text.append(f"- Name: {node.name}")
                 results_text.append(f"  Summary: {node_summary}")
                 results_text.append(f"  Labels: {', '.join(node.labels)}")
+                results_text.append(f"  DbName: {node.group_id}")
 
         return "\n".join(results_text)
 

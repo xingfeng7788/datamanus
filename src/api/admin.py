@@ -12,6 +12,7 @@ from src.models.admin import DatabaseConfig
 from src.api.dependencies import get_current_user
 from src.api.auth import UserResponse
 from src.service.auth import get_password_hash
+from src.utils.graphiti_utils import get_graphiti_client
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -121,6 +122,7 @@ class DatabaseConfigCreate(BaseModel):
     username: str
     password: str
     database: str
+    comment: Optional[str] = None
 
 class DatabaseConfigResponse(DatabaseConfigCreate):
     id: int
@@ -332,3 +334,80 @@ def delete_knowledge_graph(kg_id: int, db: Session = Depends(get_db), _: User = 
     db.delete(kg)
     db.commit()
     return {"message": "Knowledge Graph deleted"}
+
+@router.get("/knowledge-graphs/{kg_id}/graph")
+async def get_knowledge_graph_data(kg_id: int, db: Session = Depends(get_db), _: User = Depends(get_admin_user)):
+    kg = db.query(KnowledgeGraph).filter(KnowledgeGraph.id == kg_id).first()
+    if not kg:
+        raise HTTPException(status_code=404, detail="Knowledge Graph not found")
+        
+    graphiti = get_graphiti_client()
+    if not graphiti:
+        raise HTTPException(status_code=500, detail="Graphiti client not available")
+        
+    # Query graph data (Limit to avoid overloading)
+    # Using execute_query to fetch raw nodes and relationships
+    query = """
+    MATCH (n)-[r]->(m)
+    RETURN n, r, m
+    LIMIT 300
+    """
+    
+    try:
+        # Use execute_query from the driver
+        records, summary, keys = await graphiti.driver.execute_query(query)
+        
+        unique_nodes = {}
+        links = []
+        
+        for record in records:
+            n = record['n']
+            m = record['m']
+            r = record['r']
+            
+            # Use uuid if available, otherwise element_id
+            n_props = dict(n.items())
+            m_props = dict(m.items())
+            
+            n_id = n_props.get('uuid', n.element_id)
+            m_id = m_props.get('uuid', m.element_id)
+            
+            # Format label for display
+            n_label = list(n.labels)[0] if n.labels else "Node"
+            m_label = list(m.labels)[0] if m.labels else "Node"
+            
+            if n_id not in unique_nodes:
+                unique_nodes[n_id] = {
+                    "id": n_id,
+                    "label": n_label, 
+                    "labels": list(n.labels),
+                    "properties": n_props,
+                    # Assign color based on label (Entity vs others)
+                    "color": "#3b82f6" if "Entity" in n.labels else ("#10b981" if "Episodic" in n.labels else "#f59e0b"),
+                    "val": 5 # size
+                }
+            
+            if m_id not in unique_nodes:
+                 unique_nodes[m_id] = {
+                    "id": m_id,
+                    "label": m_label,
+                    "labels": list(m.labels),
+                    "properties": m_props,
+                    "color": "#3b82f6" if "Entity" in m.labels else ("#10b981" if "Episodic" in m.labels else "#f59e0b"),
+                    "val": 5
+                }
+            
+            links.append({
+                "source": n_id,
+                "target": m_id,
+                "type": r.type,
+                "properties": dict(r.items())
+            })
+            
+        return {"nodes": list(unique_nodes.values()), "links": links}
+        
+    except Exception as e:
+        # If Graphiti driver API differs, catch it
+        import logging
+        logging.error(f"Graph query error: {e}")
+        raise HTTPException(status_code=500, detail=f"Graph query failed: {str(e)}")

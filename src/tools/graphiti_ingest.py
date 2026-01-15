@@ -39,7 +39,7 @@ async def ingest_database_metadata_tool(
     username: str = None,
     password: str = None,
     database: str = None,
-    table_names: list[str] = None
+    table_names: list[str] = None,
 ):
     """
     Ingest database metadata (tables, columns, relationships, sample data) into the Knowledge Graph using Graphiti.
@@ -241,6 +241,7 @@ async def ingest_database_metadata_tool(
                 source=episode['type'],
                 source_description=episode['description'],
                 reference_time=get_cst_now(),
+                group_id=database
             )
             # Add delay to avoid rate limits
             await asyncio.sleep(0.5)

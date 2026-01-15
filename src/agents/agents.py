@@ -10,6 +10,7 @@ from src.tools import (
     execute_sql_tool,
     list_tables_tool,
     get_schema_tool,
+    list_databases_tool,
     create_plot_tool,
     retrieve_knowledge_tool,
     text_to_image_tool,
@@ -42,7 +43,7 @@ browser_agent = create_react_agent(
 
 data_analyst_agent = create_react_agent(
     get_llm_by_type(AGENT_LLM_MAP["data_analyst"]),
-    tools=[execute_sql_tool, list_tables_tool, get_schema_tool, create_plot_tool, retrieve_knowledge_tool],
+    tools=[execute_sql_tool, list_tables_tool, get_schema_tool, list_databases_tool, create_plot_tool, retrieve_knowledge_tool],
     prompt=lambda state: apply_prompt_template("data_analyst", state),
 )
 
