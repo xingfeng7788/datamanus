@@ -36,7 +36,8 @@ from src.api.dependencies import get_current_user
 from fastapi import Depends
 from sqlalchemy.orm import Session
 import jwt
-from src.service.auth import SECRET_KEY, ALGORITHM
+from src.service.auth import SECRET_KEY, ALGORITHM, create_access_token
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from src.utils.datetime_utils import get_cst_now
 
@@ -51,6 +52,29 @@ app = FastAPI(
 )
 Base.metadata.create_all(bind=engine)
 
+class TokenRefreshMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        
+        auth_header = request.headers.get("Authorization")
+        if auth_header and auth_header.startswith("Bearer "):
+            token = auth_header.split(" ")[1]
+            try:
+                payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+                username = payload.get("sub")
+                if username:
+                    # Issue new token if valid
+                    new_token = create_access_token(data={"sub": username})
+                    response.headers["x-token"] = new_token
+            except (jwt.ExpiredSignatureError, jwt.InvalidTokenError):
+                pass
+            except Exception as e:
+                logger.error(f"Token refresh middleware error: {e}")
+                
+        return response
+
+app.add_middleware(TokenRefreshMiddleware)
+
 app.include_router(auth_router)
 app.include_router(history_router)
 app.include_router(admin_router)
@@ -63,6 +87,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],  # Allows all methods
     allow_headers=["*"],  # Allows all headers
+    expose_headers=["x-token"], # Allow frontend to access the new token header
 )
 
 # Serve static files from the assets directory
