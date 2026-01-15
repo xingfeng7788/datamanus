@@ -67,11 +67,16 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
     if db_email:
         raise HTTPException(status_code=400, detail="Email already registered")
 
+    # Check if this is the first user
+    user_count = db.query(User).count()
+    is_admin = (user_count == 0)
+
     hashed_password = get_password_hash(user.password)
     new_user = User(
         username=user.username,
         email=user.email,
-        hashed_password=hashed_password
+        hashed_password=hashed_password,
+        is_admin=is_admin
     )
     db.add(new_user)
     db.commit()

@@ -190,6 +190,46 @@ def test_database_connection(config: DatabaseConfigCreate, _: User = Depends(get
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
+class TableInfo(BaseModel):
+    name: str
+    comment: Optional[str] = None
+
+@router.get("/database-configs/{config_id}/tables", response_model=List[TableInfo])
+def get_database_tables(config_id: int, db: Session = Depends(get_db), _: User = Depends(get_admin_user)):
+    db_config = db.query(DatabaseConfig).filter(DatabaseConfig.id == config_id).first()
+    if not db_config:
+        raise HTTPException(status_code=404, detail="Config not found")
+        
+    try:
+        from sqlalchemy import create_engine, inspect
+        
+        if db_config.db_type == "mysql":
+            url = f"mysql+pymysql://{db_config.username}:{db_config.password}@{db_config.host}:{db_config.port}/{db_config.database}"
+        elif db_config.db_type == "postgresql":
+            url = f"postgresql://{db_config.username}:{db_config.password}@{db_config.host}:{db_config.port}/{db_config.database}"
+        else:
+             raise HTTPException(status_code=400, detail="Unsupported database type")
+             
+        engine = create_engine(url)
+        inspector = inspect(engine)
+        table_names = inspector.get_table_names()
+        
+        tables = []
+        for name in table_names:
+            comment = None
+            try:
+                # Safely attempt to get comment
+                comment_dict = inspector.get_table_comment(name)
+                if comment_dict:
+                    comment = comment_dict.get('text')
+            except Exception:
+                pass
+            tables.append(TableInfo(name=name, comment=comment))
+            
+        return tables
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 # --- Asset Management ---
 ASSETS_DIR = "assets"
 
@@ -248,9 +288,12 @@ class KnowledgeGraphResponse(BaseModel):
     name: str
     status: str
     database_id: int
+    table_names: Optional[str] = None
     error_message: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    created_by_name: Optional[str] = None
     
     class Config:
         from_attributes = True
@@ -260,7 +303,11 @@ class KnowledgeGraphUpdate(BaseModel):
 
 @router.get("/knowledge-graphs", response_model=List[KnowledgeGraphResponse])
 def get_knowledge_graphs(db: Session = Depends(get_db), _: User = Depends(get_admin_user)):
-    return db.query(KnowledgeGraph).order_by(KnowledgeGraph.created_at.desc()).all()
+    kgs = db.query(KnowledgeGraph).order_by(KnowledgeGraph.created_at.desc()).all()
+    for kg in kgs:
+        if kg.user:
+            kg.created_by_name = kg.user.username
+    return kgs
 
 @router.put("/knowledge-graphs/{kg_id}", response_model=KnowledgeGraphResponse)
 def update_knowledge_graph(kg_id: int, kg_update: KnowledgeGraphUpdate, db: Session = Depends(get_db), _: User = Depends(get_admin_user)):

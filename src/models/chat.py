@@ -1,4 +1,5 @@
 from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Enum
+from sqlalchemy.dialects.mysql import LONGTEXT
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from src.database import Base
@@ -28,8 +29,8 @@ class Message(Base):
     id = Column(Integer, primary_key=True, index=True)
     conversation_id = Column(Integer, ForeignKey("conversations.id"), nullable=False, index=True)
     role = Column(String(50), nullable=False) # user, assistant
-    content = Column(Text, nullable=False) # JSON string or plain text
-    report = Column(Text, nullable=True) # Final report content (Markdown)
+    content = Column(LONGTEXT, nullable=False) # JSON string or plain text
+    report = Column(LONGTEXT, nullable=True) # Final report content (Markdown)
     # We might want to store type (text, image) but content can be a JSON blob for flexibility
     created_at = Column(DateTime, default=get_cst_now)
 

@@ -1,4 +1,6 @@
-from sqlalchemy import Column, Integer, String, DateTime
+from sqlalchemy import Column, Integer, String, DateTime, Text, ForeignKey
+from sqlalchemy.orm import relationship
+from sqlalchemy.dialects.mysql import LONGTEXT
 from sqlalchemy.sql import func
 from src.database import Base
 from src.utils.datetime_utils import get_cst_now
@@ -24,6 +26,11 @@ class KnowledgeGraph(Base):
     name = Column(String(100), index=True, nullable=False)
     status = Column(String(50), default="pending")  # pending, processing, completed, failed
     database_id = Column(Integer, nullable=False) # Foreign Key logic can be loose or strict. Let's keep it simple for now or add ForeignKey.
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    table_names = Column(LONGTEXT, nullable=True) # JSON list of table names
     error_message = Column(String(1024), nullable=True)
     created_at = Column(DateTime(timezone=True), default=get_cst_now)
     updated_at = Column(DateTime(timezone=True), default=get_cst_now, onupdate=get_cst_now)
+    completed_at = Column(DateTime(timezone=True), nullable=True)
+
+    user = relationship("User")

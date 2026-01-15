@@ -162,6 +162,7 @@ from src.database import SessionLocal
 class IngestRequest(BaseModel):
     name: str
     database_id: int
+    table_names: Optional[List[str]] = None
 
 async def process_ingestion(kg_id: int, db_id: int):
     """
@@ -183,6 +184,14 @@ async def process_ingestion(kg_id: int, db_id: int):
         kg.status = "processing"
         db.commit()
 
+        # Parse table names
+        target_tables = None
+        if kg.table_names:
+            try:
+                target_tables = json.loads(kg.table_names)
+            except Exception as e:
+                logger.warning(f"Failed to parse table_names for KG {kg_id}: {e}")
+
         # Call tool
         logger.info(f"Invoking ingestion tool for KG {kg_id} using DB {db_config.name}")
         result = await ingest_database_metadata_tool.ainvoke({
@@ -191,7 +200,8 @@ async def process_ingestion(kg_id: int, db_id: int):
             "port": db_config.port,
             "username": db_config.username,
             "password": db_config.password,
-            "database": db_config.database
+            "database": db_config.database,
+            "table_names": target_tables
         })
 
         # Check result for errors
@@ -203,6 +213,7 @@ async def process_ingestion(kg_id: int, db_id: int):
         else:
              kg.status = "completed"
              kg.error_message = None
+             kg.completed_at = get_cst_now()
         
         db.commit()
         
@@ -239,7 +250,9 @@ async def ingest_metadata(
         new_kg = KnowledgeGraph(
             name=request.name,
             database_id=request.database_id,
-            status="pending"
+            table_names=json.dumps(request.table_names) if request.table_names else None,
+            status="pending",
+            user_id=user.id
         )
         db.add(new_kg)
         db.commit()

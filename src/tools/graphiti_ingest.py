@@ -38,7 +38,8 @@ async def ingest_database_metadata_tool(
     port: int = None,
     username: str = None,
     password: str = None,
-    database: str = None
+    database: str = None,
+    table_names: list[str] = None
 ):
     """
     Ingest database metadata (tables, columns, relationships, sample data) into the Knowledge Graph using Graphiti.
@@ -79,12 +80,18 @@ async def ingest_database_metadata_tool(
         """Synchronous function to extract metadata to be run in a thread."""
         try:
             inspector = inspect(target_engine)
-            table_names = inspector.get_table_names()
+            all_tables = inspector.get_table_names()
+            
+            # Filter tables if table_names is provided
+            if table_names:
+                target_tables = [t for t in all_tables if t in table_names]
+            else:
+                target_tables = all_tables
             
             extracted_episodes = []
             
             # 数据库信息
-            db_desc = f"Database {target_database} contains tables: {', '.join(table_names)}."
+            db_desc = f"Database {target_database} contains tables: {', '.join(target_tables)}."
             extracted_episodes.append({
                 'content': db_desc,
                 'type': EpisodeType.text,
@@ -93,7 +100,7 @@ async def ingest_database_metadata_tool(
             extracted_episodes.append({
                 'content': {
                     'database_name': target_database,
-                    'tables': table_names,
+                    'tables': target_tables,
                     'db_type': target_db_type,
                     'ingested_at': get_cst_now().isoformat(),
                 },
@@ -101,7 +108,7 @@ async def ingest_database_metadata_tool(
                 'description': 'Database Metadata'
             })
 
-            for table in table_names:
+            for table in target_tables:
                 # 表级别信息
                 columns = inspector.get_columns(table)
                 
@@ -215,7 +222,7 @@ async def ingest_database_metadata_tool(
                         'description': f'Column {col["name"]} Description'
                     })
             
-            return table_names, extracted_episodes
+            return target_tables, extracted_episodes
         finally:
             target_engine.dispose()
 
