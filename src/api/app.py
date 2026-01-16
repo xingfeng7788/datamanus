@@ -41,7 +41,10 @@ from src.service.auth import SECRET_KEY, ALGORITHM, create_access_token
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from src.utils.datetime_utils import get_cst_now
-
+from fastapi import BackgroundTasks
+from src.models.admin import KnowledgeGraph, DatabaseConfig
+from src.database import SessionLocal
+from src.tools import ingest_files_tool
 # Configure logging
 logger = logging.getLogger(__name__)
 
@@ -181,11 +184,6 @@ async def like_message(request: LikeRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-from fastapi import BackgroundTasks
-from src.models.admin import KnowledgeGraph, DatabaseConfig
-from src.database import SessionLocal
-from src.tools import ingest_files_tool
-
 class IngestRequest(BaseModel):
     name: str
     database_id: Optional[int] = None
@@ -196,19 +194,63 @@ async def process_ingestion(kg_id: int, db_id: Optional[int], files: Optional[Li
     """
     Background task to process knowledge graph ingestion (DB and/or Files).
     """
-    db = SessionLocal()
+    # Helper for start
+    def _start_ingestion():
+        db = SessionLocal()
+        try:
+            kg = db.query(KnowledgeGraph).filter(KnowledgeGraph.id == kg_id).first()
+            if not kg:
+                return None
+            kg.status = "processing"
+            db.commit()
+            return {
+                "id": kg.id,
+                "table_names": kg.table_names
+            }
+        except Exception as e:
+            logger.error(f"Error starting ingestion: {e}")
+            return None
+        finally:
+            db.close()
+
+    # Helper for DB Config
+    def _get_db_config():
+        db = SessionLocal()
+        try:
+            c = db.query(DatabaseConfig).filter(DatabaseConfig.id == db_id).first()
+            if c:
+                return {
+                    "name": c.name, "db_type": c.db_type, "host": c.host,
+                    "port": c.port, "username": c.username, "password": c.password,
+                    "database": c.database
+                }
+            return None
+        finally:
+            db.close()
+
+    # Helper for Finish
+    def _finish_ingestion(status, msg):
+        db = SessionLocal()
+        try:
+            kg = db.query(KnowledgeGraph).filter(KnowledgeGraph.id == kg_id).first()
+            if kg:
+                kg.status = status
+                kg.error_message = msg if status == "failed" else None
+                if status == "completed":
+                    kg.completed_at = get_cst_now()
+                db.commit()
+        except Exception as e:
+            logger.error(f"Error finishing ingestion: {e}")
+        finally:
+            db.close()
+
     try:
-        kg = db.query(KnowledgeGraph).filter(KnowledgeGraph.id == kg_id).first()
-        if not kg:
-            logger.error(f"Ingestion task failed: KG {kg_id} not found")
+        kg_data = await asyncio.to_thread(_start_ingestion)
+        if not kg_data:
+            logger.error(f"Ingestion task failed: KG {kg_id} not found or db error")
             return
 
-        kg.status = "processing"
-        db.commit()
-
-        # Group ID for Graphiti (Use KG ID as string to segregate data)
-        target_group_id = str(kg.id)
-
+        target_group_id = str(kg_id)
         messages = []
         has_error = False
 
@@ -228,26 +270,26 @@ async def process_ingestion(kg_id: int, db_id: Optional[int], files: Optional[Li
 
         # 2. Process Database
         if db_id:
-            db_config = db.query(DatabaseConfig).filter(DatabaseConfig.id == db_id).first()
+            db_config = await asyncio.to_thread(_get_db_config)
+            
             if db_config:
                 # Parse table names
                 target_tables = None
-                if kg.table_names:
+                if kg_data["table_names"]:
                     try:
-                        target_tables = json.loads(kg.table_names)
+                        target_tables = json.loads(kg_data["table_names"])
                     except Exception as e:
                         logger.warning(f"Failed to parse table_names for KG {kg_id}: {e}")
 
-                # Call tool
-                logger.info(f"Invoking DB ingestion for KG {kg_id} using DB {db_config.name}")
+                logger.info(f"Invoking DB ingestion for KG {kg_id} using DB {db_config['name']}")
                 try:
                     result = await ingest_database_metadata_tool.ainvoke({
-                        "db_type": db_config.db_type,
-                        "host": db_config.host,
-                        "port": db_config.port,
-                        "username": db_config.username,
-                        "password": db_config.password,
-                        "database": db_config.database,
+                        "db_type": db_config["db_type"],
+                        "host": db_config["host"],
+                        "port": db_config["port"],
+                        "username": db_config["username"],
+                        "password": db_config["password"],
+                        "database": db_config["database"],
                         "table_names": target_tables,
                         "group_id": target_group_id
                     })
@@ -263,27 +305,13 @@ async def process_ingestion(kg_id: int, db_id: Optional[int], files: Optional[Li
                 has_error = True
 
         # Final Status Update
+        final_status = "failed" if has_error else "completed"
         final_message = "; ".join(messages)
-        if has_error:
-             kg.status = "failed"
-             kg.error_message = final_message
-        else:
-             kg.status = "completed"
-             kg.error_message = None
-             kg.completed_at = get_cst_now()
-        
-        db.commit()
+        await asyncio.to_thread(_finish_ingestion, final_status, final_message)
         
     except Exception as e:
         logger.error(f"Ingestion task failed with exception: {e}")
-        try:
-            kg.status = "failed"
-            kg.error_message = str(e)
-            db.commit()
-        except:
-             db.rollback()
-    finally:
-        db.close()
+        await asyncio.to_thread(_finish_ingestion, "failed", str(e))
 
 @app.post("/api/ingest/metadata")
 async def ingest_metadata(
@@ -332,6 +360,7 @@ class IngestAppendRequest(BaseModel):
     database_id: Optional[int] = None
     table_names: Optional[List[str]] = None
     files: Optional[List[str]] = None
+
 
 @app.post("/api/ingest/append")
 async def ingest_append(
@@ -403,7 +432,6 @@ def get_workflow_image():
                 background_color="white",
             )
     return Response(content=img, media_type="image/jpeg")
-
 
 
 @app.post("/api/chat/stream")

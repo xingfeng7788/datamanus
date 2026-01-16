@@ -5,7 +5,8 @@ from pydantic import BaseModel
 import os
 import shutil
 from sqlalchemy import text
-
+from src.models.admin import KnowledgeGraph
+from datetime import datetime
 from src.database import get_db
 from src.models.user import User
 from src.models.admin import DatabaseConfig
@@ -255,8 +256,9 @@ def list_assets(_: User = Depends(get_admin_user)):
             files.append(AssetFile(name=filename, size=size, path=rel_path))
     return files
 
+
 @router.post("/assets")
-async def upload_asset(file: UploadFile = File(...), _: User = Depends(get_admin_user)):
+def upload_asset(file: UploadFile = File(...), _: User = Depends(get_admin_user)):
     uploads_dir = os.path.join(ASSETS_DIR, "uploads")
     os.makedirs(uploads_dir, exist_ok=True)
     
@@ -266,6 +268,7 @@ async def upload_asset(file: UploadFile = File(...), _: User = Depends(get_admin
         shutil.copyfileobj(file.file, file_object)
     
     return {"info": f"file '{file.filename}' saved at '{file_location}'"}
+
 
 @router.delete("/assets/{path:path}")
 def delete_asset(path: str, _: User = Depends(get_admin_user)):
@@ -281,9 +284,6 @@ def delete_asset(path: str, _: User = Depends(get_admin_user)):
     raise HTTPException(status_code=404, detail="File not found")
 
 # --- Knowledge Graph Management ---
-
-from src.models.admin import KnowledgeGraph
-from datetime import datetime
 
 class KnowledgeGraphResponse(BaseModel):
     id: int
