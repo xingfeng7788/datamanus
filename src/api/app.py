@@ -104,20 +104,36 @@ UPLOAD_DIR = os.path.join(ASSETS_DIR, "uploads")
 if not os.path.exists(UPLOAD_DIR):
     os.makedirs(UPLOAD_DIR)
 
-def save_base64_image(base64_str: str) -> str:
+def save_base64_file(base64_str: str, file_name: Optional[str] = None) -> str:
     """
-    Decodes a base64 string and saves it as an image file.
-    Returns the relative path to the saved file (e.g., 'assets/uploads/image.png').
+    Decodes a base64 string and saves it as a file.
+    Returns the relative path to the saved file.
     """
     try:
         # Check if it has the data prefix
         if "," in base64_str:
             header, encoded = base64_str.split(",", 1)
+            # Try to guess extension from header
+            ext = "bin"
+            if "image/png" in header: ext = "png"
+            elif "image/jpeg" in header: ext = "jpg"
+            elif "image/gif" in header: ext = "gif"
+            elif "image/webp" in header: ext = "webp"
+            elif "text/csv" in header: ext = "csv"
+            elif "application/vnd.ms-excel" in header: ext = "xls"
+            elif "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" in header: ext = "xlsx"
         else:
             encoded = base64_str
+            ext = "bin"
+
+        # Use provided filename extension if available and we defaulted to bin
+        if file_name and ext == "bin":
+             parts = file_name.split(".")
+             if len(parts) > 1:
+                 ext = parts[-1]
 
         # Generate a unique filename
-        filename = f"{int(time.time())}_{uuid.uuid4().hex}.png"
+        filename = f"{int(time.time())}_{uuid.uuid4().hex}.{ext}"
         filepath = os.path.join(UPLOAD_DIR, filename)
 
         with open(filepath, "wb") as f:
@@ -125,7 +141,7 @@ def save_base64_image(base64_str: str) -> str:
             
         return filepath
     except Exception as e:
-        logger.error(f"Failed to save base64 image: {e}")
+        logger.error(f"Failed to save base64 file: {e}")
         return None
 
 # Create the graph
@@ -133,11 +149,15 @@ graph = build_graph()
 
 
 class ContentItem(BaseModel):
-    type: str = Field(..., description="The type of content (text, image, etc.)")
+    type: str = Field(..., description="The type of content (text, image, file, etc.)")
     text: Optional[str] = Field(None, description="The text content if type is 'text'")
     image_url: Optional[Union[str, Dict[str, Any]]] = Field(
         None, description="The image URL if type is 'image'"
     )
+    url: Optional[Union[str, Dict[str, Any]]] = Field(
+        None, description="The generic URL if type is 'image' or 'file'"
+    )
+    file_name: Optional[str] = Field(None, description="The original file name")
 
 
 class ChatMessage(BaseModel):
@@ -434,6 +454,81 @@ def get_workflow_image():
     return Response(content=img, media_type="image/jpeg")
 
 
+@app.get("/api/files/content/{path:path}")
+def get_file_content(path: str, user: User = Depends(get_current_user)):
+    """
+    Get file content for preview, available to all authenticated users.
+    """
+    abs_assets_dir = os.path.abspath(ASSETS_DIR)
+    
+    # Strip 'assets/' or 'assets\' prefix if present
+    if path.startswith(f"{ASSETS_DIR}/") or path.startswith(f"{ASSETS_DIR}\\"):
+        path = path[len(ASSETS_DIR)+1:]
+        
+    safe_path = os.path.normpath(os.path.join(abs_assets_dir, path))
+    
+    if not safe_path.startswith(abs_assets_dir):
+        raise HTTPException(status_code=403, detail="Invalid path")
+    
+    if not os.path.exists(safe_path) or not os.path.isfile(safe_path):
+        raise HTTPException(status_code=404, detail="File not found")
+    
+    ext = os.path.splitext(safe_path)[1].lower()
+    
+    try:
+        if ext in ['.txt', '.md', '.markdown', '.json', '.yaml', '.yml']:
+            with open(safe_path, 'r', encoding='utf-8', errors='ignore') as f:
+                content = f.read()
+            return {"type": "text", "content": content}
+        
+        elif ext == '.pdf':
+            from pypdf import PdfReader
+            reader = PdfReader(safe_path)
+            content = ""
+            # Limit to first 10 pages for preview to avoid excessive memory usage
+            max_pages = min(len(reader.pages), 10)
+            for i in range(max_pages):
+                content += reader.pages[i].extract_text() + "\n"
+            
+            if len(reader.pages) > 10:
+                content += "\n... (File truncated for preview)"
+                
+            return {"type": "text", "content": content}
+            
+        elif ext in ['.xlsx', '.xls', '.csv']:
+            import pandas as pd
+            import numpy as np
+            
+            # Read first 100 rows for preview
+            if ext == '.csv':
+                df = pd.read_csv(safe_path, nrows=100)
+            else:
+                df = pd.read_excel(safe_path, nrows=100)
+            
+            # Replace NaN with None (becomes null in JSON)
+            df = df.replace({np.nan: None})
+            
+            # Convert timestamp columns to string
+            for col in df.columns:
+                if pd.api.types.is_datetime64_any_dtype(df[col]):
+                    df[col] = df[col].astype(str)
+            
+            data = df.to_dict(orient='split')
+            return {
+                "type": "table", 
+                "content": {
+                    "columns": data['columns'],
+                    "data": data['data']
+                }
+            }
+            
+        else:
+            return {"type": "other", "content": f"Preview not available for this file type ({ext})"}
+    except Exception as e:
+        logger.error(f"Error reading file {safe_path}: {e}")
+        raise HTTPException(status_code=500, detail=f"Error reading file: {str(e)}")
+
+
 @app.post("/api/chat/stream")
 async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends(get_current_user)):
     """
@@ -504,60 +599,86 @@ async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends
                 if item.type == "text" and item.text:
                     db_content_items.append({"type": "text", "text": item.text})
                     workflow_content_items.append({"type": "text", "text": item.text})
-                elif (item.type == "image" or item.type == "image_url") and item.image_url:
+                elif (item.type == "image" or item.type == "image_url" or item.type == "file") and (item.image_url or item.url):
+                    # Extract URL string
+                    url_val = item.image_url or item.url
                     # Extract URL string if it's a dict
-                    image_url_str = item.image_url
-                    if isinstance(image_url_str, dict):
-                        image_url_str = image_url_str.get("url")
+                    url_str = url_val
+                    if isinstance(url_str, dict):
+                        url_str = url_str.get("url")
                     
-                    if not image_url_str:
+                    if not url_str:
                         continue
 
-                    # Check if it's base64 or path
-                    if image_url_str.startswith("data:image"):
-                        # New image upload: Save to disk
-                        saved_path = save_base64_image(image_url_str)
+                    is_image = item.type in ["image", "image_url"]
+
+                    # Check if it's base64 (Upload)
+                    if url_str.startswith("data:"):
+                        # New upload: Save to disk
+                        saved_path = save_base64_file(url_str, item.file_name)
                         if saved_path:
                             # DB: Use path
-                            db_content_items.append({"type": "image", "image_url": saved_path})
+                            db_item = {"type": item.type, "url": saved_path, "file_name": item.file_name}
+                            if is_image:
+                                db_item["image_url"] = saved_path # Keep legacy field for images
+                            db_content_items.append(db_item)
                             
-                            # Workflow: Use Base64 + Inject path in text
-                            # Inject path into previous text item if exists, else add new text item
+                            # Workflow: 
+                            # If Image -> Use Base64 (for Vision model) + Inject path in text
+                            # If File -> Inject path in text
+                            
+                            sys_msg = f"\n\n[System: {'Image' if is_image else 'File'} uploaded and saved to {saved_path}]"
+                            
                             if workflow_content_items and workflow_content_items[-1]["type"] == "text":
-                                workflow_content_items[-1]["text"] += f"\n\n[System: Image uploaded and saved to {saved_path}]"
+                                workflow_content_items[-1]["text"] += sys_msg
                             else:
-                                workflow_content_items.insert(0, {"type": "text", "text": f"[System: Image uploaded and saved to {saved_path}]"})
+                                workflow_content_items.insert(0, {"type": "text", "text": sys_msg})
                             
-                            workflow_content_items.append({"type": "image_url", "image_url": {"url": image_url_str}})
+                            if is_image:
+                                workflow_content_items.append({"type": "image_url", "image_url": {"url": url_str}})
                     else:
                         # Existing path (from history)
                         # DB: Keep path
-                        db_content_items.append({"type": "image", "image_url": image_url_str})
+                        db_item = {"type": item.type, "url": url_str, "file_name": item.file_name}
+                        if is_image:
+                             db_item["image_url"] = url_str
+                        db_content_items.append(db_item)
                         
-                        # Workflow: Re-encode to Base64 for LLM context
-                        try:
-                            # Verify path safety/existence?
-                            # Assuming path is relative to project root or absolute
-                            # item.image_url should be like 'assets/uploads/...'
-                            if os.path.exists(image_url_str):
-                                with open(image_url_str, "rb") as f:
-                                    encoded_string = base64.b64encode(f.read()).decode('utf-8')
-                                    base64_url = f"data:image/png;base64,{encoded_string}"
-                                    
-                                    # Inject path
-                                    if workflow_content_items and workflow_content_items[-1]["type"] == "text":
-                                        workflow_content_items[-1]["text"] += f"\n\n[System: Image referenced at {image_url_str}]"
-                                    else:
-                                        workflow_content_items.insert(0, {"type": "text", "text": f"[System: Image referenced at {image_url_str}]"})
+                        # Workflow:
+                        if is_image:
+                             # Re-encode to Base64 for LLM context
+                            try:
+                                if os.path.exists(url_str):
+                                    with open(url_str, "rb") as f:
+                                        encoded_string = base64.b64encode(f.read()).decode('utf-8')
+                                        # Guess mime
+                                        mime = "image/png"
+                                        if url_str.endswith(".jpg") or url_str.endswith(".jpeg"): mime = "image/jpeg"
+                                        elif url_str.endswith(".webp"): mime = "image/webp"
+                                        
+                                        base64_url = f"data:{mime};base64,{encoded_string}"
+                                        
+                                        # Inject path
+                                        sys_msg = f"\n\n[System: Image referenced at {url_str}]"
+                                        if workflow_content_items and workflow_content_items[-1]["type"] == "text":
+                                            workflow_content_items[-1]["text"] += sys_msg
+                                        else:
+                                            workflow_content_items.insert(0, {"type": "text", "text": sys_msg})
 
-                                    workflow_content_items.append({"type": "image_url", "image_url": {"url": base64_url}})
-                            else:
-                                # File missing, keep as path? Or warn?
-                                logger.warning(f"Image file not found: {image_url_str}")
-                                workflow_content_items.append({"type": "text", "text": f"[System: Image missing at {image_url_str}]"})
-                        except Exception as e:
-                            logger.error(f"Failed to re-encode image: {e}")
-                            workflow_content_items.append({"type": "text", "text": f"[System: Failed to load image at {image_url_str}]"})
+                                        workflow_content_items.append({"type": "image_url", "image_url": {"url": base64_url}})
+                                else:
+                                    logger.warning(f"Image file not found: {url_str}")
+                                    workflow_content_items.append({"type": "text", "text": f"[System: Image missing at {url_str}]"})
+                            except Exception as e:
+                                logger.error(f"Failed to re-encode image: {e}")
+                                workflow_content_items.append({"type": "text", "text": f"[System: Failed to load image at {url_str}]"})
+                        else:
+                            # File: Just inject path
+                             sys_msg = f"\n\n[System: File referenced at {url_str}]"
+                             if workflow_content_items and workflow_content_items[-1]["type"] == "text":
+                                workflow_content_items[-1]["text"] += sys_msg
+                             else:
+                                workflow_content_items.insert(0, {"type": "text", "text": sys_msg})
 
             db_messages.append({"role": msg.role, "content": db_content_items})
             workflow_messages.append({"role": msg.role, "content": workflow_content_items})

@@ -1,3 +1,4 @@
+from .file_analysis import inspect_file
 from .crawl import crawl_tool
 from .file_management import write_file_tool
 from .python_repl import python_repl_tool
@@ -28,4 +29,5 @@ __all__ = [
     "text_to_image_tool",
     "image_understanding_tool",
     "image_editing_tool",
+    "inspect_file",
 ]
