@@ -40,6 +40,7 @@ async def ingest_database_metadata_tool(
     password: str = None,
     database: str = None,
     table_names: list[str] = None,
+    group_id: str = None,
 ):
     """
     Ingest database metadata (tables, columns, relationships, sample data) into the Knowledge Graph using Graphiti.
@@ -59,6 +60,9 @@ async def ingest_database_metadata_tool(
     target_username = username or MYSQL_USER
     target_password = password or MYSQL_PASSWORD
     target_database = database or MYSQL_DATABASE
+    
+    # Use provided group_id or fallback to database name
+    target_group_id = group_id or target_database
 
     if not all([target_host, target_port, target_username, target_password, target_database]):
         return "Error: Missing database connection details."
@@ -233,7 +237,7 @@ async def ingest_database_metadata_tool(
         logger.info(f"Metadata extraction complete. Found {len(table_names)} tables and generated {len(episodes)} episodes.")
 
         # Batch add episodes (Async)
-        logger.info("Starting ingestion into Graphiti...")
+        logger.info(f"Starting ingestion into Graphiti (Group ID: {target_group_id})...")
         for i, episode in enumerate(episodes):
             await graphiti.add_episode(
                 name=f'DB Metadata {i}',
@@ -241,7 +245,7 @@ async def ingest_database_metadata_tool(
                 source=episode['type'],
                 source_description=episode['description'],
                 reference_time=get_cst_now(),
-                group_id=database
+                group_id=target_group_id
             )
             # Add delay to avoid rate limits
             await asyncio.sleep(0.5)

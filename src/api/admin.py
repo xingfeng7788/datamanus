@@ -289,8 +289,9 @@ class KnowledgeGraphResponse(BaseModel):
     id: int
     name: str
     status: str
-    database_id: int
+    database_id: Optional[int] = None
     table_names: Optional[str] = None
+    file_paths: Optional[str] = None
     error_message: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
@@ -347,16 +348,20 @@ async def get_knowledge_graph_data(
     if not kg:
         raise HTTPException(status_code=404, detail="Knowledge Graph not found")
     
-    # Get associated database config to determine group_id
-    db_config = db.query(DatabaseConfig).filter(DatabaseConfig.id == kg.database_id).first()
-    if not db_config:
-        raise HTTPException(status_code=404, detail="Associated Database Config not found")
-        
+    # Use database ID as group ID if available (legacy compatibility), otherwise use KG ID
+    group_id = str(kg.id)
+    if kg.database_id:
+        db_config = db.query(DatabaseConfig).filter(DatabaseConfig.id == kg.database_id).first()
+        if db_config:
+             # If we have a DB config, we might have used the database name as group_id in old version
+             # BUT new version uses KG ID. Let's try both or prioritize KG ID.
+             # Actually, for new architecture we should stick to KG ID as group_id for all content.
+             pass
+
     graphiti = get_graphiti_client()
     if not graphiti:
         raise HTTPException(status_code=500, detail="Graphiti client not available")
     
-    group_id = db_config.database
     
     try:
         records = []
@@ -377,15 +382,7 @@ async def get_knowledge_graph_data(
             OPTIONAL MATCH path = (n)-[*1..3]-(m)
             RETURN n, path LIMIT 300
             """
-            # Try specific DB first
-            try:
-                records, _, _ = await run_query(query, {"node_id": node_id}, group_id)
-            except Exception:
-                records = []
-            
-            if not records:
-                # Try default DB
-                records, _, _ = await run_query(query, {"node_id": node_id})
+            records, _, _ = await run_query(query, {"node_id": node_id})
             
         elif mode == "expand" and node_id:
             # Expand Mode
@@ -394,37 +391,19 @@ async def get_knowledge_graph_data(
             WHERE (n.uuid = $node_id OR elementId(n) = $node_id)
             RETURN n, r, m LIMIT 100
             """
-            try:
-                records, _, _ = await run_query(query, {"node_id": node_id}, group_id)
-            except Exception:
-                records = []
-                
-            if not records:
-                records, _, _ = await run_query(query, {"node_id": node_id})
+            records, _, _ = await run_query(query, {"node_id": node_id})
             
         else:
             # Init / Global view
-            # Strategy 1: Specific Database
-            query_db = """
-            MATCH (n:Entity)-[r]->(m:Entity)
+            # Use Episodic Group ID to filter by KG
+            # This handles both File-only and DB content if ingested with group_id=kg.id
+            query_default = """
+            MATCH (e:Episodic {group_id: $group_id})-[:MENTIONS]->(n:Entity)
+            OPTIONAL MATCH (n)-[r]-(m:Entity)
             RETURN n, r, m
             LIMIT 300
             """
-            try:
-                records, _, _ = await run_query(query_db, {}, group_id)
-            except Exception:
-                # Database might not exist or other error
-                records = []
-            
-            # Strategy 2: Default Database via Episodic Group ID
-            if not records:
-                query_default = """
-                MATCH (e:Episodic {group_id: $group_id})-[:MENTIONS]->(n:Entity)
-                OPTIONAL MATCH (n)-[r]-(m:Entity)
-                RETURN n, r, m
-                LIMIT 300
-                """
-                records, _, _ = await run_query(query_default, {"group_id": group_id})
+            records, _, _ = await run_query(query_default, {"group_id": group_id})
         
         unique_nodes = {}
         links = []

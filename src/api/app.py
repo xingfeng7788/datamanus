@@ -184,58 +184,89 @@ async def like_message(request: LikeRequest):
 from fastapi import BackgroundTasks
 from src.models.admin import KnowledgeGraph, DatabaseConfig
 from src.database import SessionLocal
+from src.tools import ingest_files_tool
 
 class IngestRequest(BaseModel):
     name: str
-    database_id: int
+    database_id: Optional[int] = None
     table_names: Optional[List[str]] = None
+    files: Optional[List[str]] = None
 
-async def process_ingestion(kg_id: int, db_id: int):
+async def process_ingestion(kg_id: int, db_id: Optional[int], files: Optional[List[str]]):
     """
-    Background task to process database metadata ingestion.
+    Background task to process knowledge graph ingestion (DB and/or Files).
     """
     db = SessionLocal()
     try:
         kg = db.query(KnowledgeGraph).filter(KnowledgeGraph.id == kg_id).first()
-        db_config = db.query(DatabaseConfig).filter(DatabaseConfig.id == db_id).first()
-        
-        if not kg or not db_config:
-            logger.error(f"Ingestion task failed: KG {kg_id} or DB {db_id} not found")
-            if kg:
-                kg.status = "failed"
-                kg.error_message = "Database config or KG record not found"
-                db.commit()
+        if not kg:
+            logger.error(f"Ingestion task failed: KG {kg_id} not found")
             return
 
         kg.status = "processing"
         db.commit()
 
-        # Parse table names
-        target_tables = None
-        if kg.table_names:
+        # Group ID for Graphiti (Use KG ID as string to segregate data)
+        target_group_id = str(kg.id)
+
+        messages = []
+        has_error = False
+
+        # 1. Process Files
+        if files:
+            logger.info(f"Invoking file ingestion for KG {kg_id} with {len(files)} files")
             try:
-                target_tables = json.loads(kg.table_names)
+                result = await ingest_files_tool.ainvoke({
+                    "file_paths": files,
+                    "group_id": target_group_id
+                })
+                messages.append(f"Files: {str(result)}")
             except Exception as e:
-                logger.warning(f"Failed to parse table_names for KG {kg_id}: {e}")
+                logger.error(f"File ingestion failed: {e}")
+                messages.append(f"File Error: {str(e)}")
+                has_error = True
 
-        # Call tool
-        logger.info(f"Invoking ingestion tool for KG {kg_id} using DB {db_config.name}")
-        result = await ingest_database_metadata_tool.ainvoke({
-            "db_type": db_config.db_type,
-            "host": db_config.host,
-            "port": db_config.port,
-            "username": db_config.username,
-            "password": db_config.password,
-            "database": db_config.database,
-            "table_names": target_tables
-        })
+        # 2. Process Database
+        if db_id:
+            db_config = db.query(DatabaseConfig).filter(DatabaseConfig.id == db_id).first()
+            if db_config:
+                # Parse table names
+                target_tables = None
+                if kg.table_names:
+                    try:
+                        target_tables = json.loads(kg.table_names)
+                    except Exception as e:
+                        logger.warning(f"Failed to parse table_names for KG {kg_id}: {e}")
 
-        # Check result for errors
-        # The tool returns a string starting with "Error" or "Successfully..."
-        result_str = str(result)
-        if result_str.startswith("Error"):
+                # Call tool
+                logger.info(f"Invoking DB ingestion for KG {kg_id} using DB {db_config.name}")
+                try:
+                    result = await ingest_database_metadata_tool.ainvoke({
+                        "db_type": db_config.db_type,
+                        "host": db_config.host,
+                        "port": db_config.port,
+                        "username": db_config.username,
+                        "password": db_config.password,
+                        "database": db_config.database,
+                        "table_names": target_tables,
+                        "group_id": target_group_id
+                    })
+                    messages.append(f"DB: {str(result)}")
+                    if str(result).startswith("Error"):
+                        has_error = True
+                except Exception as e:
+                    logger.error(f"DB ingestion failed: {e}")
+                    messages.append(f"DB Error: {str(e)}")
+                    has_error = True
+            else:
+                messages.append(f"DB Error: Config {db_id} not found")
+                has_error = True
+
+        # Final Status Update
+        final_message = "; ".join(messages)
+        if has_error:
              kg.status = "failed"
-             kg.error_message = result_str
+             kg.error_message = final_message
         else:
              kg.status = "completed"
              kg.error_message = None
@@ -245,8 +276,6 @@ async def process_ingestion(kg_id: int, db_id: int):
         
     except Exception as e:
         logger.error(f"Ingestion task failed with exception: {e}")
-        # Re-fetch kg to be safe (in case session became invalid, though we have a fresh one here)
-        # Using the existing session should be fine unless it rolled back
         try:
             kg.status = "failed"
             kg.error_message = str(e)
@@ -264,19 +293,21 @@ async def ingest_metadata(
     user: User = Depends(get_current_user)
 ):
     """
-    Endpoint to trigger ingestion of database metadata into the knowledge graph.
+    Endpoint to create a Knowledge Graph and trigger ingestion (Files and/or Database).
     """
     try:
-        # Validate DB config exists
-        db_config = db.query(DatabaseConfig).filter(DatabaseConfig.id == request.database_id).first()
-        if not db_config:
-            raise HTTPException(status_code=404, detail="Database configuration not found")
+        # Validate DB config if provided
+        if request.database_id:
+            db_config = db.query(DatabaseConfig).filter(DatabaseConfig.id == request.database_id).first()
+            if not db_config:
+                raise HTTPException(status_code=404, detail="Database configuration not found")
 
         # Create Knowledge Graph record
         new_kg = KnowledgeGraph(
             name=request.name,
-            database_id=request.database_id,
+            database_id=request.database_id, # Can be None now
             table_names=json.dumps(request.table_names) if request.table_names else None,
+            file_paths=json.dumps(request.files) if request.files else None,
             status="pending",
             user_id=user.id
         )
@@ -284,15 +315,74 @@ async def ingest_metadata(
         db.commit()
         db.refresh(new_kg)
         
-        logger.info(f"Starting metadata ingestion for KG {new_kg.id} (DB {request.database_id})")
+        logger.info(f"Starting ingestion for KG {new_kg.id}")
         
-        background_tasks.add_task(process_ingestion, new_kg.id, request.database_id)
+        background_tasks.add_task(process_ingestion, new_kg.id, request.database_id, request.files)
         
-        return {"status": "success", "message": "Ingestion started", "id": new_kg.id}
+        return {"status": "success", "message": "Knowledge Graph created and ingestion started", "id": new_kg.id}
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Metadata ingestion request failed: {e}")
+        logger.error(f"Ingestion request failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+class IngestAppendRequest(BaseModel):
+    kg_id: int
+    database_id: Optional[int] = None
+    table_names: Optional[List[str]] = None
+    files: Optional[List[str]] = None
+
+@app.post("/api/ingest/append")
+async def ingest_append(
+    request: IngestAppendRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user)
+):
+    """
+    Endpoint to append data (Files and/or Database) to an existing Knowledge Graph.
+    """
+    try:
+        kg = db.query(KnowledgeGraph).filter(KnowledgeGraph.id == request.kg_id).first()
+        if not kg:
+            raise HTTPException(status_code=404, detail="Knowledge Graph not found")
+
+        # Update KG metadata if DB provided
+        if request.database_id:
+             # Verify DB exists
+             db_config = db.query(DatabaseConfig).filter(DatabaseConfig.id == request.database_id).first()
+             if not db_config:
+                 raise HTTPException(status_code=404, detail="Database configuration not found")
+             
+             kg.database_id = request.database_id
+             kg.table_names = json.dumps(request.table_names) if request.table_names else None
+        
+        # Update KG metadata if Files provided
+        if request.files:
+            current_files = []
+            if kg.file_paths:
+                try:
+                    current_files = json.loads(kg.file_paths)
+                except Exception:
+                    current_files = []
+            
+            # Append new files (avoid duplicates if necessary, though same name might be different content)
+            # Simple append for now
+            current_files.extend(request.files)
+            kg.file_paths = json.dumps(current_files)
+             
+        db.commit()
+
+        logger.info(f"Starting append ingestion for KG {request.kg_id}")
+        
+        background_tasks.add_task(process_ingestion, request.kg_id, request.database_id, request.files)
+        
+        return {"status": "success", "message": "Ingestion started"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Append ingestion request failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
