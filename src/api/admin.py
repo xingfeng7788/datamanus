@@ -283,6 +283,76 @@ def delete_asset(path: str, _: User = Depends(get_admin_user)):
         return {"message": "File deleted"}
     raise HTTPException(status_code=404, detail="File not found")
 
+@router.get("/assets/content/{path:path}")
+def get_asset_content(path: str, _: User = Depends(get_admin_user)):
+    abs_assets_dir = os.path.abspath(ASSETS_DIR)
+    
+    # Strip 'assets/' or 'assets\' prefix if present
+    if path.startswith(f"{ASSETS_DIR}/") or path.startswith(f"{ASSETS_DIR}\\"):
+        path = path[len(ASSETS_DIR)+1:]
+        
+    safe_path = os.path.normpath(os.path.join(abs_assets_dir, path))
+    
+    if not safe_path.startswith(abs_assets_dir):
+        raise HTTPException(status_code=403, detail="Invalid path")
+    
+    if not os.path.exists(safe_path) or not os.path.isfile(safe_path):
+        raise HTTPException(status_code=404, detail="File not found")
+    
+    ext = os.path.splitext(safe_path)[1].lower()
+    
+    try:
+        if ext in ['.txt', '.md', '.markdown', '.json', '.yaml', '.yml']:
+            with open(safe_path, 'r', encoding='utf-8', errors='ignore') as f:
+                content = f.read()
+            return {"type": "text", "content": content}
+        
+        elif ext == '.pdf':
+            from pypdf import PdfReader
+            reader = PdfReader(safe_path)
+            content = ""
+            # Limit to first 10 pages for preview to avoid excessive memory usage
+            max_pages = min(len(reader.pages), 10)
+            for i in range(max_pages):
+                content += reader.pages[i].extract_text() + "\n"
+            
+            if len(reader.pages) > 10:
+                content += "\n... (File truncated for preview)"
+                
+            return {"type": "text", "content": content}
+            
+        elif ext in ['.xlsx', '.xls', '.csv']:
+            import pandas as pd
+            import numpy as np
+            
+            # Read first 100 rows for preview
+            if ext == '.csv':
+                df = pd.read_csv(safe_path, nrows=100)
+            else:
+                df = pd.read_excel(safe_path, nrows=100)
+            
+            # Replace NaN with None (becomes null in JSON) and handle date objects
+            df = df.replace({np.nan: None})
+            
+            # Convert timestamp columns to string
+            for col in df.columns:
+                if pd.api.types.is_datetime64_any_dtype(df[col]):
+                    df[col] = df[col].astype(str)
+            
+            data = df.to_dict(orient='split')
+            return {
+                "type": "table", 
+                "content": {
+                    "columns": data['columns'],
+                    "data": data['data']
+                }
+            }
+            
+        else:
+            return {"type": "other", "content": f"Preview not available for this file type ({ext})"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error reading file: {str(e)}")
+
 # --- Knowledge Graph Management ---
 
 class KnowledgeGraphResponse(BaseModel):
@@ -365,7 +435,8 @@ async def get_knowledge_graph_data(
     
     try:
         records = []
-        
+        unique_nodes = {}
+        links = []
         # Helper to run query
         async def run_query(q, params=None, db_name=None):
             kwargs = params or {}
@@ -393,6 +464,53 @@ async def get_knowledge_graph_data(
             """
             records, _, _ = await run_query(query, {"node_id": node_id})
             
+        elif mode == "search" and node_id:
+            # Search Mode
+            # node_id acts as the search query
+            from libs.graphiti_core.search.search_config import SearchConfig
+
+            from libs.graphiti_core.search.search_config_recipes import NODE_HYBRID_SEARCH_RRF
+            node_search_config = NODE_HYBRID_SEARCH_RRF.model_copy(deep=True)
+            node_search_config.limit = 20
+            
+            node_search_results = await graphiti.search_(
+                query=node_id,
+                config=node_search_config,
+                group_ids=[group_id],
+            )
+            
+            # node_search_results is likely a list of Entity/Node objects or similar
+            # We need to convert them to the generic node format
+            for result in node_search_results.nodes:
+                # Result might be an Entity object or similar wrapper
+                # We need to extract properties. 
+                # Assuming result has .uuid, .name, .summary etc.
+                
+                # Check if it has a 'uuid' attribute
+                n_id = getattr(result, 'uuid', None)
+                if not n_id: continue
+                
+                if n_id not in unique_nodes:
+                    # Construct properties dict
+                    props = {
+                        "name": getattr(result, 'name', 'Unknown'),
+                        "summary": getattr(result, 'summary', ''),
+                        # Add other fields if available
+                    }
+                    
+                    unique_nodes[n_id] = {
+                        "id": n_id,
+                        "label": "Entity", # Default label for search results
+                        "labels": ["Entity"],
+                        "properties": props,
+                        "color": "#3b82f6",
+                        "val": 5
+                    }
+            
+            # Search doesn't usually return links, so we leave links empty
+            # unless we want to fetch connections for these nodes (optional)
+            pass
+
         else:
             # Init / Global view
             # Use Episodic Group ID to filter by KG
@@ -404,9 +522,6 @@ async def get_knowledge_graph_data(
             LIMIT 300
             """
             records, _, _ = await run_query(query_default, {"group_id": group_id})
-        
-        unique_nodes = {}
-        links = []
         
         def process_node(n):
             if not n: return None

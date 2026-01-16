@@ -24,7 +24,7 @@ graph = build_graph()
 
 # Cache for coordinator messages
 coordinator_cache = []
-MAX_CACHE_SIZE = 2
+MAX_CACHE_SIZE = 20
 
 
 async def run_agent_workflow(
@@ -152,7 +152,7 @@ async def run_agent_workflow(
                     if len(coordinator_cache) < MAX_CACHE_SIZE:
                         coordinator_cache.append(content)
                         cached_content = "".join(coordinator_cache)
-                        if cached_content.startswith("handoff"):
+                        if "handoff" in cached_content:
                             is_handoff_case = True
                             continue
                         if len(coordinator_cache) < MAX_CACHE_SIZE:
