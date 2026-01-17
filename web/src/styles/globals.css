@@ -1,0 +1,127 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  color: #374151;
+  font-family: "SF Pro Text", "SF Pro Icons", "PingFang SC", "Helvetica Neue", "Helvetica", "Arial", "Microsoft YaHei", sans-serif;
+  background-color: #f8f7f5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+input,
+textarea {
+  outline: none;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #e5e7eb;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #d1d5db;
+}
+
+.markdown {
+  line-height: 1.75;
+  font-size: 1rem;
+
+  a {
+    color: #2563eb;
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s;
+
+    &:hover {
+      border-color: #2563eb;
+    }
+  }
+
+  p {
+    margin-bottom: 1rem;
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+
+  h1 {
+    @apply text-2xl font-bold text-gray-900;
+    margin-top: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  h2 {
+    @apply text-xl font-bold text-gray-900;
+    margin-top: 1.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  h3 {
+    @apply text-lg font-bold text-gray-900;
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  h4 {
+    @apply text-base font-bold text-gray-900;
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  ul {
+    @apply list-disc pl-5 mb-4 space-y-1;
+  }
+
+  ol {
+    @apply list-decimal pl-5 mb-4 space-y-1;
+  }
+
+  li {
+    @apply text-gray-700;
+  }
+
+  code {
+    @apply bg-gray-100 text-pink-600 rounded px-1.5 py-0.5 text-sm font-mono;
+  }
+
+  pre {
+    @apply bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto my-4 text-sm font-mono leading-relaxed;
+    
+    code {
+      @apply bg-transparent text-inherit p-0 text-sm;
+    }
+  }
+
+  blockquote {
+    @apply border-l-4 border-gray-200 pl-4 py-1 my-4 text-gray-500 italic bg-gray-50/50 rounded-r;
+  }
+
+  table {
+    @apply min-w-full border-collapse border border-gray-200 my-4 text-sm rounded-lg overflow-hidden;
+  }
+
+  th {
+    @apply bg-gray-50 font-semibold text-gray-700 px-4 py-2 text-left border-b border-gray-200;
+  }
+
+  td {
+    @apply border-b border-gray-100 px-4 py-2 text-gray-600;
+  }
+
+  tr:last-child td {
+    @apply border-b-0;
+  }
+}

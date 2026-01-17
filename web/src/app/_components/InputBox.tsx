@@ -1,0 +1,252 @@
+import { ArrowUpOutlined, GlobalOutlined, PaperClipOutlined, CloseCircleFilled } from "@ant-design/icons";
+import { motion, AnimatePresence } from "framer-motion";
+import { type KeyboardEvent, useCallback, useEffect, useState, useRef } from "react";
+
+import { Atom } from "~/core/icons";
+import { cn } from "~/core/utils";
+
+export function InputBox({
+  className,
+  size,
+  responding,
+  onSend,
+  onCancel,
+}: {
+  className?: string;
+  size?: "large" | "normal";
+  responding?: boolean;
+  onSend?: (
+    message: string,
+    options: { deepThinkingMode: boolean; searchBeforePlanning: boolean },
+    files?: File[],
+  ) => void;
+  onCancel?: () => void;
+}) {
+  const [message, setMessage] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [deepThinkingMode, setDeepThinkMode] = useState(false);
+  const [searchBeforePlanning, setSearchBeforePlanning] = useState(false);
+  const [imeStatus, setImeStatus] = useState<"active" | "inactive">("inactive");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      setFiles((prev) => [...prev, ...Array.from(e.target.files!)]);
+    }
+  };
+
+  const removeFile = (index: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const saveConfig = useCallback(() => {
+    localStorage.setItem(
+      "langmanus.config.inputbox",
+      JSON.stringify({ deepThinkingMode, searchBeforePlanning }),
+    );
+  }, [deepThinkingMode, searchBeforePlanning]);
+
+  useEffect(() => {
+    const config = localStorage.getItem("langmanus.config.inputbox");
+    if (config) {
+      const { deepThinkingMode, searchBeforePlanning } = JSON.parse(config);
+      setDeepThinkMode(deepThinkingMode);
+      setSearchBeforePlanning(searchBeforePlanning);
+    }
+  }, []);
+
+  useEffect(() => {
+    saveConfig();
+  }, [deepThinkingMode, searchBeforePlanning, saveConfig]);
+
+  // Auto-resize textarea
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 300)}px`;
+    }
+  }, [message]);
+
+  const handleSendMessage = useCallback(() => {
+    if (responding) {
+      onCancel?.();
+    } else {
+      if (message.trim() === "" && files.length === 0) {
+        return;
+      }
+      if (onSend) {
+        onSend(message, { deepThinkingMode, searchBeforePlanning }, files);
+        setMessage("");
+        setFiles([]);
+        if (textareaRef.current) {
+            textareaRef.current.style.height = 'auto';
+        }
+      }
+    }
+  }, [
+    responding,
+    onCancel,
+    message,
+    files,
+    onSend,
+    deepThinkingMode,
+    searchBeforePlanning,
+  ]);
+
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLTextAreaElement>) => {
+      if (responding) {
+        return;
+      }
+      if (
+        event.key === "Enter" &&
+        !event.shiftKey &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        imeStatus === "inactive"
+      ) {
+        event.preventDefault();
+        handleSendMessage();
+      }
+    },
+    [responding, imeStatus, handleSendMessage],
+  );
+
+  return (
+    <div className={cn(className, "flex flex-col relative")}>
+      <input
+        type="file"
+        multiple
+        ref={fileInputRef}
+        className="hidden"
+        onChange={handleFileChange}
+        onClick={(e) => ((e.target as HTMLInputElement).value = "")}
+      />
+      
+      {/* File List */}
+      <AnimatePresence>
+        {files.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="flex flex-wrap gap-2 px-4 pt-3 overflow-hidden"
+          >
+            {files.map((file, index) => (
+              <motion.div
+                key={`${file.name}-${index}`}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+                className="group relative flex items-center gap-2 rounded-lg bg-gray-100/80 px-3 py-1.5 text-sm text-gray-700 backdrop-blur-sm border border-gray-200"
+              >
+                <PaperClipOutlined className="text-gray-400" />
+                <span className="max-w-[150px] truncate">{file.name}</span>
+                <button
+                  onClick={() => removeFile(index)}
+                  className="ml-1 text-gray-400 opacity-0 group-hover:opacity-100 hover:text-red-500 transition-all"
+                >
+                  <CloseCircleFilled />
+                </button>
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="w-full relative">
+        <textarea
+          ref={textareaRef}
+          className={cn(
+            "m-0 w-full resize-none border-none bg-transparent px-4 py-4 text-base text-gray-700 placeholder-gray-400 focus:ring-0 max-h-[300px]",
+            size === "large" ? "min-h-[120px]" : "min-h-[60px]",
+          )}
+          placeholder="有什么我可以帮您的吗？"
+          value={message}
+          onCompositionStart={() => setImeStatus("active")}
+          onCompositionEnd={() => setImeStatus("inactive")}
+          onKeyDown={handleKeyDown}
+          onChange={(event) => {
+            setMessage(event.target.value);
+          }}
+          rows={1}
+        />
+      </div>
+      
+      <div className="flex items-center justify-between px-3 py-2">
+        <div className="flex items-center gap-2">
+           <motion.button
+            type="button"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition-colors"
+            onClick={() => fileInputRef.current?.click()}
+            title="上传文件"
+          >
+            <PaperClipOutlined className="text-lg" />
+          </motion.button>
+          
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            className={cn(
+              "flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-all duration-200 border",
+              deepThinkingMode
+                ? "border-blue-200 bg-blue-50 text-blue-600 shadow-sm"
+                : "border-transparent bg-transparent text-gray-500 hover:bg-gray-100 hover:text-gray-700",
+            )}
+            onClick={() => {
+              setDeepThinkMode(!deepThinkingMode);
+            }}
+          >
+            <Atom className={cn("h-3.5 w-3.5", deepThinkingMode && "animate-pulse")} />
+            <span>深度思考</span>
+          </motion.button>
+
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            className={cn(
+              "flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-all duration-200 border",
+              searchBeforePlanning
+                ? "border-blue-200 bg-blue-50 text-blue-600 shadow-sm"
+                : "border-transparent bg-transparent text-gray-500 hover:bg-gray-100 hover:text-gray-700",
+            )}
+            onClick={() => {
+              setSearchBeforePlanning(!searchBeforePlanning);
+            }}
+          >
+            <GlobalOutlined className="text-xs" />
+            <span>联网搜索</span>
+          </motion.button>
+        </div>
+        
+        <motion.button
+          type="button"
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          className={cn(
+            "flex h-9 w-9 items-center justify-center rounded-full transition-all duration-200 shadow-sm",
+            responding 
+                ? "bg-gray-100 text-gray-600 hover:bg-gray-200" 
+                : (message.trim() || files.length > 0)
+                    ? "bg-primary text-white shadow-md hover:bg-blue-700 hover:shadow-lg"
+                    : "bg-gray-200 text-gray-400 cursor-not-allowed"
+          )}
+          title={responding ? "停止生成" : "发送"}
+          onClick={handleSendMessage}
+          disabled={!responding && message.trim() === "" && files.length === 0}
+        >
+          {responding ? (
+            <div className="h-2.5 w-2.5 rounded-sm bg-gray-600" />
+          ) : (
+            <ArrowUpOutlined className="text-lg font-bold" />
+          )}
+        </motion.button>
+      </div>
+    </div>
+  );
+}
