@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { getSystemSettings, updateSystemSetting } from "~/core/api/admin";
-import { Loader2, Settings, CheckCircle, AlertCircle } from "lucide-react";
+import { Loader2, Settings, CheckCircle, AlertCircle, Eye } from "lucide-react";
+import { env } from "~/env";
+import { createPortal } from "react-dom";
+import { motion, AnimatePresence } from "framer-motion";
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<Record<string, string>>({});
@@ -10,9 +13,23 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
 
+  // Workflow Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [timestamp, setTimestamp] = useState(Date.now());
+  const [mounted, setMounted] = useState(false);
+
   useEffect(() => {
+    setMounted(true);
     fetchSettings();
   }, []);
+
+  // Construct Image URL
+  const imageUrl = `${env.NEXT_PUBLIC_API_URL}/image?t=${timestamp}`;
+
+  const handleOpenGraph = () => {
+      setTimestamp(Date.now());
+      setIsModalOpen(true);
+  };
 
   const fetchSettings = async () => {
     try {
@@ -90,6 +107,24 @@ export default function SettingsPage() {
                     />
                  </button>
              </div>
+
+             {/* Workflow Graph Button */}
+             <div className="flex items-center justify-between pt-6 border-t border-slate-100">
+                 <div>
+                     <h3 className="text-sm font-bold text-slate-900">工作流全览图</h3>
+                     <p className="text-xs text-slate-500 mt-1">
+                         查看当前系统 LangGraph 工作流的可视化图表
+                     </p>
+                 </div>
+                 
+                 <button 
+                    onClick={handleOpenGraph}
+                    className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors border border-slate-200 shadow-sm"
+                 >
+                    <Eye className="h-4 w-4" />
+                    查看
+                 </button>
+             </div>
          </div>
          
          {message && (
@@ -99,6 +134,56 @@ export default function SettingsPage() {
              </div>
          )}
       </div>
+
+      {/* Workflow Modal Portal */}
+      {mounted && createPortal(
+          <AnimatePresence>
+            {isModalOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+                onClick={() => setIsModalOpen(false)}
+              >
+                <motion.div
+                  initial={{ scale: 0.9, opacity: 0, y: 20 }}
+                  animate={{ scale: 1, opacity: 1, y: 0 }}
+                  exit={{ scale: 0.9, opacity: 0, y: 20 }}
+                  transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                  className="relative max-h-[85vh] max-w-[90vw] overflow-hidden rounded-2xl bg-white shadow-2xl"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <img
+                    src={imageUrl}
+                    alt="Workflow Graph"
+                    className="h-full w-full object-contain"
+                  />
+                  <button
+                    className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-black/10 text-gray-600 transition-colors hover:bg-black/20 hover:text-black backdrop-blur-md"
+                    onClick={() => setIsModalOpen(false)}
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </button>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
     </div>
   );
 }

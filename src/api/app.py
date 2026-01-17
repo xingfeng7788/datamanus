@@ -437,7 +437,7 @@ async def ingest_append(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.get("/image")
+@app.get("/api/image")
 def get_workflow_image():
     graph = build_graph()
     graph = graph.get_graph()
