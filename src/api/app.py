@@ -30,6 +30,7 @@ from src.service.memory_service import process_user_memory, retrieve_user_memori
 from src.api.auth import router as auth_router
 from src.api.history import router as history_router
 from src.api.admin import router as admin_router
+from src.api.system import router as system_router
 from src.database import engine, Base, get_db
 from src.models.user import User
 from src.models.chat import Conversation, Message, MessageRole
@@ -82,6 +83,7 @@ app.add_middleware(TokenRefreshMiddleware)
 app.include_router(auth_router)
 app.include_router(history_router)
 app.include_router(admin_router)
+app.include_router(system_router)
 
 
 # Add CORS middleware

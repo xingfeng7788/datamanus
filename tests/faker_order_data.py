@@ -6,11 +6,11 @@ from datetime import datetime, timedelta
 
 # --- 配置区域 ---
 db_config = {
-    'host': '10.8.3.58',
+    'host': '127.0.0.1',
     'user': 'root',
     'password': '123456',
     'charset': 'utf8mb4',
-    'port': 33060,
+    'port': 13306,
     'cursorclass': pymysql.cursors.DictCursor
 }
 DB_NAME = "order_db"
@@ -187,4 +187,4 @@ def seed_data(num_orders=100000, num_users=5000):
 
 if __name__ == "__main__":
     init_database()
-    seed_data(100000)
+    seed_data(500000)

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Users, Database, FileBox, ArrowLeft, Shield, LayoutDashboard, ChevronRight, Network, ChevronDown } from "lucide-react";
+import { Users, Database, FileBox, ArrowLeft, Shield, LayoutDashboard, ChevronRight, Network, ChevronDown, Settings } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 type SidebarItem = {
@@ -19,6 +19,7 @@ const sidebarItems: SidebarItem[] = [
   { name: "数据库配置", href: "/admin/database", icon: Database },
   { name: "知识图谱", href: "/admin/knowledge-graph", icon: Network },
   { name: "静态资源", href: "/admin/assets", icon: FileBox },
+  { name: "系统设置", href: "/admin/settings", icon: Settings },
 ];
 
 export default function AdminLayout({

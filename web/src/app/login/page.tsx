@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { User, Lock, Mail, Loader2, AlertCircle } from "lucide-react";
 import Link from "next/link";
+import { getPublicConfig } from "~/core/api/admin";
+import { env } from "~/env";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,6 +18,13 @@ export default function LoginPage() {
     email: "",
     password: "",
   });
+  const [registrationEnabled, setRegistrationEnabled] = useState(true);
+
+  useEffect(() => {
+      getPublicConfig().then(config => {
+          setRegistrationEnabled(config.registration_enabled);
+      }).catch(e => console.error("Failed to fetch config", e));
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,13 +32,8 @@ export default function LoginPage() {
     setError("");
 
     try {
-      const endpoint = isLogin ? "/api/auth/login" : "/api/auth/register";
-      // Determine the API base URL. Using relative path which should work if proxied or same domain.
-      // If server is on 8000 and client on 3000, we might need full URL or proxy config.
-      // Assuming existing setup handles /api proxies or CORS. 
-      // If not, I might need to check next.config.js.
-      // For now, let's assume standard setup.
-      const baseUrl = "http://localhost:8000"; 
+      const endpoint = isLogin ? "/auth/login" : "/auth/register";
+      const baseUrl = env.NEXT_PUBLIC_API_URL || "http://localhost:8000"; 
       
       const body = isLogin 
         ? { username: formData.username, password: formData.password }
@@ -152,15 +156,17 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-6 text-center text-sm text-gray-500">
-            {isLogin ? "Don't have an account? " : "Already have an account? "}
-            <button
-              onClick={() => setIsLogin(!isLogin)}
-              className="font-semibold text-blue-600 hover:underline"
-            >
-              {isLogin ? "Sign up" : "Log in"}
-            </button>
-          </div>
+          {registrationEnabled && (
+            <div className="mt-6 text-center text-sm text-gray-500">
+                {isLogin ? "Don't have an account? " : "Already have an account? "}
+                <button
+                onClick={() => setIsLogin(!isLogin)}
+                className="font-semibold text-blue-600 hover:underline"
+                >
+                {isLogin ? "Sign up" : "Log in"}
+                </button>
+            </div>
+          )}
         </div>
       </motion.div>
     </div>

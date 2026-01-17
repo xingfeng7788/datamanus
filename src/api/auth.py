@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from src.database import get_db, engine, Base
 from src.models.user import User
+from src.models.system import SystemSetting
 from src.service.auth import (
     verify_password,
     get_password_hash,
@@ -61,6 +62,17 @@ def read_users_me(current_user: User = Depends(get_current_user)):
 
 @router.post("/register", response_model=UserResponse)
 def register(user: UserCreate, db: Session = Depends(get_db)):
+    # Check if registration is enabled
+    reg_setting = db.query(SystemSetting).filter(SystemSetting.key == "registration_enabled").first()
+    if reg_setting and reg_setting.value.lower() == "false":
+        # Allow first user (admin) even if disabled, or just block all?
+        # Usually admins are created via CLI or first run. 
+        # But if the user disables it, they likely want to stop new users.
+        # However, checking if it is the FIRST user is safe.
+        user_count = db.query(User).count()
+        if user_count > 0:
+            raise HTTPException(status_code=403, detail="Registration is disabled")
+
     db_user = db.query(User).filter(User.username == user.username).first()
     if db_user:
         raise HTTPException(status_code=400, detail="Username already registered")

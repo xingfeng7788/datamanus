@@ -197,3 +197,26 @@ export const getGraphData = async (id: number, nodeId?: string, mode?: "init" | 
   });
   return handleResponse(response);
 };
+
+// System Settings API
+export const getSystemSettings = async () => {
+  const response = await fetch(`${BASE_URL}/system/settings`, {
+    headers: getHeaders(),
+  });
+  return handleResponse(response);
+};
+
+export const updateSystemSetting = async (key: string, value: string) => {
+  const response = await fetch(`${BASE_URL}/system/settings/${key}`, {
+    method: "PUT",
+    headers: getHeaders(),
+    body: JSON.stringify({ value }),
+  });
+  return handleResponse(response);
+};
+
+export const getPublicConfig = async () => {
+  const response = await fetch(`${BASE_URL}/system/config`);
+  if (!response.ok) throw new Error(await response.text());
+  return response.json();
+};
