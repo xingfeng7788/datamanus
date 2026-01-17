@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState, useRef, useCallback, Suspense } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { getGraphData } from "~/core/api/admin";
-import { Loader2, ArrowLeft, Search, Maximize2, ZoomIn, ZoomOut, RefreshCw, Info, X } from "lucide-react";
+import { Loader2, ArrowLeft, Maximize2, ZoomIn, ZoomOut, RefreshCw, Info, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -13,10 +13,11 @@ const ForceGraph2D = dynamic(() => import("react-force-graph-2d"), {
   loading: () => <div className="flex items-center justify-center h-full text-slate-400">Loading Graph Engine...</div>
 });
 
-export default function KnowledgeGraphExplorer() {
-  const params = useParams();
+function KnowledgeGraphExplorerContent() {
+  const searchParams = useSearchParams();
   const router = useRouter();
-  const id = Number(params.id);
+  const idParam = searchParams.get("id");
+  const id = idParam ? Number(idParam) : 0;
   
   const [data, setData] = useState<{ nodes: any[], links: any[] }>({ nodes: [], links: [] });
   const [loading, setLoading] = useState(true);
@@ -28,6 +29,7 @@ export default function KnowledgeGraphExplorer() {
   const fgRef = useRef<any>();
 
   const fetchData = useCallback(async () => {
+    if (!id) return;
     setLoading(true);
     try {
       const res = await getGraphData(id);
@@ -89,6 +91,13 @@ export default function KnowledgeGraphExplorer() {
               {error}
           </div>
           <button onClick={() => router.back()} className="px-4 py-2 bg-slate-900 text-white rounded-lg">Go Back</button>
+      </div>
+  );
+
+  if (!id) return (
+      <div className="flex flex-col items-center justify-center h-screen bg-slate-50 text-slate-900">
+          <div className="text-slate-500">No Graph ID provided.</div>
+          <button onClick={() => router.back()} className="mt-4 px-4 py-2 bg-slate-900 text-white rounded-lg">Go Back</button>
       </div>
   );
 
@@ -239,5 +248,13 @@ export default function KnowledgeGraphExplorer() {
             )}
         </AnimatePresence>
     </div>
+  );
+}
+
+export default function KnowledgeGraphExplorer() {
+  return (
+    <Suspense fallback={<div className="flex h-screen w-full items-center justify-center bg-[#1e1e1e] text-slate-400">Loading...</div>}>
+      <KnowledgeGraphExplorerContent />
+    </Suspense>
   );
 }
