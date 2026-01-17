@@ -10,7 +10,7 @@ WORKDIR /app
 # Install dependencies only when needed
 FROM base AS deps
 COPY web/package.json web/pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+RUN npm install
 
 # Rebuild the source code only when needed
 FROM base AS builder
@@ -24,7 +24,7 @@ ENV NEXT_TELEMETRY_DISABLED 1
 # Skip env validation during build time
 ENV SKIP_ENV_VALIDATION 1
 
-RUN pnpm run build
+RUN npm run build
 
 # Production image, serve with Nginx
 FROM nginx:alpine AS runner
