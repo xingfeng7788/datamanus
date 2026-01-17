@@ -23,9 +23,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY pyproject.toml uv.lock ./
 
 # Install dependencies
-# --frozen: Sync with exact versions from uv.lock
-# --no-install-project: Do not install the project itself (we copy code later)
 RUN uv sync --frozen --no-install-project --no-editable
+
+# Install Playwright browsers and system dependencies
+RUN uv run playwright install --with-deps chromium
 
 # Copy application code
 COPY src ./src
