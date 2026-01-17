@@ -22,6 +22,8 @@ services:
     depends_on:
       - db
       - neo4j
+    volumes:
+      - ./assets:/app/assets
     # Load other env vars (LLM keys, etc.) from .env file
     env_file:
       - .env
