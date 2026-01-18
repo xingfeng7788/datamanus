@@ -117,7 +117,7 @@ export async function parseHistoryContent(rawContent: string, messageId: string,
             const coordinatorSteps = workflow.steps.filter(s => s.agentName === "coordinator");
             for (const step of coordinatorSteps) {
                 const thinking = step.tasks.find(t => t.type === "thinking");
-                if (thinking && thinking.payload.text) {
+                if (thinking && thinking.payload.text && !thinking.payload.text.includes("handoff")) {
                      messages.push({
                         id: messageId + "_coordinator_" + step.id,
                         role: "assistant",

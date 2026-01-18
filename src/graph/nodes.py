@@ -2,7 +2,7 @@ import logging
 import json
 from copy import deepcopy
 from typing import Literal
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage, AIMessage
 from langchain_core.runnables.config import (
     RunnableConfig)
 from langgraph.types import Command
@@ -289,7 +289,7 @@ def coordinator_node(state: State) -> Command[Literal["knowledge", "planner", "_
     return Command(
         update={
             "messages": [
-                HumanMessage(
+                AIMessage(
                     content=response.content,
                     name="coordinator",
                 )

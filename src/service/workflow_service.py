@@ -24,7 +24,7 @@ graph = build_graph()
 
 # Cache for coordinator messages
 coordinator_cache = []
-MAX_CACHE_SIZE = 20
+MAX_CACHE_SIZE = 10
 
 
 async def run_agent_workflow(
@@ -125,6 +125,14 @@ async def run_agent_workflow(
                 "data": {"agent_name": node},
             }
         elif kind == "on_chat_model_end" and node in streaming_llm_agents:
+            if node == "coordinator" and len(coordinator_cache) > 0 and not is_handoff_case:
+                yield {
+                    "event": "message",
+                    "data": {
+                        "message_id": run_id,
+                        "delta": {"content": "".join(coordinator_cache)},
+                    },
+                }
             ydata = {
                 "event": "end_of_llm",
                 "data": {"agent_name": node},
