@@ -106,7 +106,12 @@ function ImagesList({
 
 function BackgroundsTab() {
     const { background, setBackground } = useSentioBackgroundStore();
-    const [enable, setEnable] = useState<boolean>(background != null);
+    const [enable, setEnable] = useState<boolean>(false);
+    
+    useEffect(() => {
+        setEnable(background != null);
+    }, [background]);
+
     const [bgType, setBgType] = useState<string>('All');
     // bgType映射关系
     const bgTypeMap: Record<string, BACKGROUND_TYPE> = {

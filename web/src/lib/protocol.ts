@@ -57,14 +57,14 @@ export enum AUDIO_TYPE {
 }
 
 export enum STREAMING_EVENT_TYPE {
-    "CONVERSATION_ID" = "CONVERSATION_ID",
-    "MESSAGE_ID" = "MESSAGE_ID",
-    "THINK" = "THINK",
-    "AUDIO" = "AUDIO",
-    "TEXT" = "TEXT",
-    "TASK" = "TASK",
-    "DONE" = "DONE",
-    "ERROR" = "ERROR"
+    "CONVERSATION_ID" = "conversation_id",
+    "MESSAGE_ID" = "message_id",
+    "THINK" = "think",
+    "AUDIO" = "audio",
+    "TEXT" = "text",
+    "TASK" = "task",
+    "DONE" = "done",
+    "ERROR" = "error"
 }
 
 export enum RESOURCE_TYPE {
@@ -127,6 +127,7 @@ export interface ChatMessage {
     role: CHAT_ROLE;
     think: string;
     content: string;
+    workflow?: any;
 }
 
 export interface EngineDesc {

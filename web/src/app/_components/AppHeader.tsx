@@ -34,7 +34,7 @@ export function AppHeader() {
           <div className="h-6 w-6 flex items-center justify-center rounded-full bg-purple-100 text-purple-600">
              <Bot className="h-4 w-4" />
           </div>
-          <span>Digital Human</span>
+          <span>数字人</span>
         </button>
 
         <UserMenu />

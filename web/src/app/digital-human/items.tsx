@@ -36,17 +36,6 @@ export function Items() {
                     <button
                         onClick={() => {
                             setIsOpen(false);
-                            setIsSettingsOpen(true);
-                        }}
-                        className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                    >
-                        <SettingsIcon className="mr-3 h-4 w-4" />
-                        Settings
-                    </button>
-
-                    <button
-                        onClick={() => {
-                            setIsOpen(false);
                             setIsGalleryOpen(true);
                         }}
                         className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"

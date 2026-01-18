@@ -8,6 +8,7 @@ import { Card, CardBody, Spinner } from '../ui-stub';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm'
 import clsx from 'clsx';
+import { WorkflowProgressView } from '~/app/_components/WorkflowProgressView';
 
 const ChatThink = memo(({message, thinking}: {message: string, thinking: boolean}) => {
     const { showThink } = useSentioBasicStore();
@@ -57,7 +58,7 @@ export const ChatRecord = () => {
         clearChatRecord();
     }, []);
     return (
-        <div className='flex flex-col w-full space-y-4 p-3 overflow-y-auto no-scrollbar z-10' ref={chatbotRef}>
+        <div className='flex-1 min-h-0 flex flex-col w-full space-y-4 p-3 overflow-y-auto no-scrollbar z-10' ref={chatbotRef}>
             {
                 chatRecord.map((message: ChatMessage, index: number) => (
                     <div key={index}>
@@ -72,18 +73,35 @@ export const ChatRecord = () => {
                                 {message.role == CHAT_ROLE.HUMAN ? <User className='size-6' /> : <Sun className='size-6' />}
                             </div>
                             <Card className={clsx(
-                                "max-w-md opacity-80",
-                                message.role == CHAT_ROLE.HUMAN ? "order-1" : "order-2"
+                                "opacity-80",
+                                message.role == CHAT_ROLE.HUMAN ? "order-1 max-w-md" : "order-2",
+                                (message.role == CHAT_ROLE.AI && message.workflow && message.workflow.steps.length > 0) 
+                                    ? "max-w-4xl w-full" 
+                                    : "max-w-md"
                                 )}
                             >
                                 <CardBody className='flex flex-col gap-2'>
+                                    {/* Workflow 展示 */}
+                                    {message.role == CHAT_ROLE.AI && message.workflow && message.workflow.steps.length > 0 && (
+                                        <div className="mb-2">
+                                            <WorkflowProgressView 
+                                                workflow={message.workflow} 
+                                                isLive={index === chatRecord.length - 1} 
+                                                className="border-none shadow-none bg-transparent"
+                                            />
+                                        </div>
+                                    )}
+
                                     {/* 思考内容展示 */
                                         message.role == CHAT_ROLE.AI &&
                                         message.think && <ChatThink message={message.think} thinking={message.content.length == 0 && index == chatRecord.length - 1}/>
                                     }
                                     {/* 回复内容展示 */}
                                     {/*这里将\n替换为 两个空格 + \n 是为了兼容Markdown的语法 */}
-                                    <Markdown remarkPlugins={[remarkGfm]}>{message.content.replace(/\\n/g, "  \n")}</Markdown>
+                                    {/* 如果已经有 reporter 步骤（Final Report），则隐藏重复的 content */}
+                                    {(!message.workflow?.steps?.some((s: any) => s.agentName === 'reporter')) && (
+                                        <Markdown remarkPlugins={[remarkGfm]}>{message.content.replace(/\\n/g, "  \n")}</Markdown>
+                                    )}
                                 </CardBody>
                             </Card>
                         </div>
