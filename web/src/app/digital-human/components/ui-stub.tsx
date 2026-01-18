@@ -70,7 +70,7 @@ export const Tabs = ({ children, ...props }: any) => {
 };
 export const Tab = ({ children }: any) => <>{children}</>;
 
-export const Card = ({ children, className = "", isPressable, onPress, ...props }: any) => (
+export const Card = ({ children, className = "", isPressable, onPress, shadow, ...props }: any) => (
     <div 
         onClick={isPressable ? onPress : undefined}
         className={`bg-white/70 backdrop-blur-md rounded-2xl border border-white/20 shadow-sm overflow-hidden ${isPressable ? 'cursor-pointer hover:shadow-md hover:-translate-y-0.5 transition-all duration-200' : ''} ${className}`}
@@ -117,7 +117,7 @@ export const Select = ({ children, label, onSelectionChange, defaultSelectedKeys
 );
 export const SelectItem = ({ children, ...props }: any) => <option value={props.key || children}>{children}</option>;
 
-export const Image = ({ src, alt, className = "", ...props }: any) => <img src={src} alt={alt} className={`rounded-xl ${className}`} {...props} />;
+export const Image = ({ src, alt, className = "", isZoomed, shadow, radius, ...props }: any) => <img src={src} alt={alt} className={`rounded-xl ${className}`} {...props} />;
 export const Link = ({ children, href, ...props }: any) => <a href={href} className="text-blue-600 hover:text-blue-700 font-medium underline-offset-4 hover:underline transition-all" {...props}>{children}</a>;
 
 export const Spinner = ({ size, color, className = "" }: any) => (
