@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
+import { Bot } from "lucide-react"; // Import Bot icon
 
 import { UserMenu } from "./UserMenu";
 
@@ -25,6 +26,17 @@ export function AppHeader() {
       </motion.div>
 
       <div className="flex items-center gap-4">
+        {/* Digital Human Button */}
+        <button
+          onClick={() => router.push("/digital-human")}
+          className="flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 transition-all"
+        >
+          <div className="h-6 w-6 flex items-center justify-center rounded-full bg-purple-100 text-purple-600">
+             <Bot className="h-4 w-4" />
+          </div>
+          <span>Digital Human</span>
+        </button>
+
         <UserMenu />
       </div>
     </div>

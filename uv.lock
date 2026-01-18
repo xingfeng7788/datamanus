@@ -843,6 +843,21 @@ wheels = [
 ]
 
 [[package]]
+name = "dashscope"
+version = "1.25.8"
+source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }
+dependencies = [
+    { name = "aiohttp" },
+    { name = "certifi" },
+    { name = "cryptography" },
+    { name = "requests" },
+    { name = "websocket-client" },
+]
+wheels = [
+    { url = "https://mirrors.aliyun.com/pypi/packages/80/7f/5156dd8f36c6eb1c955a7b7d616f4f75e0879401013cca242fcd3cab8aee/dashscope-1.25.8-py3-none-any.whl", hash = "sha256:a4fdde17cae11e9268c7d9cae24e1993c276e6f54717c740788385d1bb75b302" },
+]
+
+[[package]]
 name = "dataclasses-json"
 version = "0.6.7"
 source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }
@@ -2763,6 +2778,7 @@ dependencies = [
     { name = "browsergym" },
     { name = "colorama" },
     { name = "crawl4ai" },
+    { name = "dashscope" },
     { name = "datasets" },
     { name = "daytona" },
     { name = "diskcache" },
@@ -2790,6 +2806,7 @@ dependencies = [
     { name = "playwright" },
     { name = "pydantic" },
     { name = "pydantic-core" },
+    { name = "pydub" },
     { name = "pyjwt" },
     { name = "pymysql" },
     { name = "pypdf" },
@@ -2814,6 +2831,7 @@ dependencies = [
     { name = "tomli" },
     { name = "unidiff" },
     { name = "uvicorn" },
+    { name = "websockets" },
     { name = "yfinance" },
 ]
 
@@ -2838,6 +2856,7 @@ requires-dist = [
     { name = "browsergym", specifier = "~=0.13.3" },
     { name = "colorama", specifier = "~=0.4.6" },
     { name = "crawl4ai", specifier = "~=0.6.3" },
+    { name = "dashscope", specifier = ">=1.25.8" },
     { name = "datasets", specifier = "~=3.4.1" },
     { name = "daytona", specifier = "==0.128.1" },
     { name = "diskcache", specifier = ">=5.6.3" },
@@ -2865,6 +2884,7 @@ requires-dist = [
     { name = "playwright", specifier = "~=1.51.0" },
     { name = "pydantic", specifier = "~=2.10.6" },
     { name = "pydantic-core", specifier = "~=2.27.2" },
+    { name = "pydub", specifier = ">=0.25.1" },
     { name = "pyjwt", specifier = ">=2.8.0" },
     { name = "pymysql", specifier = ">=1.1.0" },
     { name = "pypdf", specifier = "==6.6.0" },
@@ -2890,6 +2910,7 @@ requires-dist = [
     { name = "tomli", specifier = ">=2.0.0" },
     { name = "unidiff", specifier = "~=0.7.5" },
     { name = "uvicorn", specifier = "~=0.34.0" },
+    { name = "websockets", specifier = ">=15.0.1" },
     { name = "yfinance", specifier = ">=0.2.54" },
 ]
 provides-extras = ["dev", "test"]
@@ -3361,6 +3382,15 @@ dependencies = [
 sdist = { url = "https://mirrors.aliyun.com/pypi/packages/88/82/c79424d7d8c29b994fb01d277da57b0a9b09cc03c3ff875f9bd8a86b2145/pydantic_settings-2.8.1.tar.gz", hash = "sha256:d5c663dfbe9db9d5e1c646b2e161da12f0d734d422ee56f567d0ea2cee4e8585" }
 wheels = [
     { url = "https://mirrors.aliyun.com/pypi/packages/0b/53/a64f03044927dc47aafe029c42a5b7aabc38dfb813475e0e1bf71c4a59d0/pydantic_settings-2.8.1-py3-none-any.whl", hash = "sha256:81942d5ac3d905f7f3ee1a70df5dfb62d5569c12f51a5a647defc1c3d9ee2e9c" },
+]
+
+[[package]]
+name = "pydub"
+version = "0.25.1"
+source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }
+sdist = { url = "https://mirrors.aliyun.com/pypi/packages/fe/9a/e6bca0eed82db26562c73b5076539a4a08d3cffd19c3cc5913a3e61145fd/pydub-0.25.1.tar.gz", hash = "sha256:980a33ce9949cab2a569606b65674d748ecbca4f0796887fd6f46173a7b0d30f" }
+wheels = [
+    { url = "https://mirrors.aliyun.com/pypi/packages/a6/53/d78dc063216e62fc55f6b2eebb447f6a4b0a59f55c8406376f76bf959b08/pydub-0.25.1-py2.py3-none-any.whl", hash = "sha256:65617e33033874b59d87db603aa1ed450633288aefead953b30bded59cb599a6" },
 ]
 
 [[package]]
@@ -4556,6 +4586,15 @@ dependencies = [
 sdist = { url = "https://mirrors.aliyun.com/pypi/packages/1d/c1/5ebe2c84ca123b0e83458fe4110dec88723dc17b7f2834967a0eeb357623/weblinx_browsergym-0.0.3.tar.gz", hash = "sha256:b4c8ed834207b65334147c3dd538d4177654e71f99704a189d7241829aa41356" }
 wheels = [
     { url = "https://mirrors.aliyun.com/pypi/packages/e0/ee/83fe48c6e4e5cc9ecdfa044ca0c3e6a515a9ccb28924234daa869d43786d/weblinx_browsergym-0.0.3-py3-none-any.whl", hash = "sha256:02b5a40cec543b0b2558a0c891fcb1cd7af929cfec26929b2da3078526d47adf" },
+]
+
+[[package]]
+name = "websocket-client"
+version = "1.9.0"
+source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }
+sdist = { url = "https://mirrors.aliyun.com/pypi/packages/2c/41/aa4bf9664e4cda14c3b39865b12251e8e7d239f4cd0e3cc1b6c2ccde25c1/websocket_client-1.9.0.tar.gz", hash = "sha256:9e813624b6eb619999a97dc7958469217c3176312b3a16a4bd1bc7e08a46ec98" }
+wheels = [
+    { url = "https://mirrors.aliyun.com/pypi/packages/34/db/b10e48aa8fff7407e67470363eac595018441cf32d5e1001567a7aeba5d2/websocket_client-1.9.0-py3-none-any.whl", hash = "sha256:af248a825037ef591efbf6ed20cc5faa03d3b47b9e5a2230a529eeee1c1fc3ef" },
 ]
 
 [[package]]

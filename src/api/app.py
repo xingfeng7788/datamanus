@@ -26,6 +26,7 @@ from src.config import TEAM_MEMBERS
 from src.service.workflow_service import run_agent_workflow
 from src.tools import ingest_database_metadata_tool
 from src.service.feedback_service import ingest_like_event
+from src.api.digital_human import router as digital_human_router
 from src.service.memory_service import process_user_memory, retrieve_user_memories
 from src.api.auth import router as auth_router
 from src.api.history import router as history_router
@@ -84,6 +85,7 @@ app.include_router(auth_router)
 app.include_router(history_router)
 app.include_router(admin_router)
 app.include_router(system_router)
+app.include_router(digital_human_router, prefix="/api")
 
 
 # Add CORS middleware

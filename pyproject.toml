@@ -68,7 +68,10 @@ dependencies = [
     "python-multipart==0.0.21",
     "openpyxl==3.1.5",
     "pypdf==6.6.0",
-    "scikit-learn==1.8.0"
+    "scikit-learn==1.8.0",
+    "dashscope>=1.25.8",
+    "pydub>=0.25.1",
+    "websockets>=15.0.1",
 ]
 
 [project.optional-dependencies]

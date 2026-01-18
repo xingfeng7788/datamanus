@@ -47,3 +47,8 @@ GRAPH_DB_URL = os.getenv("GRAPH_DB_URL", "bolt://localhost:7687")  # Example: Ne
 GRAPH_DB_USER = os.getenv("GRAPH_DB_USER", "neo4j")
 GRAPH_DB_PASSWORD = os.getenv("GRAPH_DB_PASSWORD", "password")
 LANGGRAPH_RECURSION_LIMIT = int(os.getenv("LANGGRAPH_RECURSION_LIMIT", '25'))
+
+# DashScope configuration (Alibaba Bailian)
+DASHSCOPE_API_KEY = os.getenv("DASHSCOPE_API_KEY")
+TTS_MODEL = os.getenv("TTS_MODEL", "cosyvoice-v1")
+ASR_MODEL = os.getenv("ASR_MODEL", "paraformer-v1")
