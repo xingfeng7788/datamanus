@@ -14,8 +14,11 @@ export default function App() {
     
     // 初始化应用
     useEffect(() => {
-        setAppConfig(null);
-        setIsLoading(false);
+        const timer = setTimeout(() => {
+            setAppConfig(null);
+            setIsLoading(false);
+        }, 500); // Give some time for store hydration
+        return () => clearTimeout(timer);
     }, [])
 
     return (

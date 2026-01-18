@@ -113,7 +113,7 @@ export function useAppConfig() {
         setChatMode(CONSTANTS.SENTIO_CHATMODE_DEFULT);
     }
 
-    const setAppConfig = (config: AppConfig) => {
+    const setAppConfig = (config: AppConfig | null) => {
         if (!!config) {
             setAsrEnable(config.asr_enable);
             config.asr && setAsrEngine(config.asr.name);
@@ -132,9 +132,18 @@ export function useAppConfig() {
             setChatMode(config.ext.chat_mode);
             Live2dManager.getInstance().setLipFactor(config.ext.lip_factor);
         } else {
-            // 新应用使用默认值
-            resetAppConfig();
-            setCurrentCharacter(null);
+            // Check if we already have persisted settings
+            // Access store directly to avoid stale closure state from initial render
+            const currentCharacter = useSentioCharacterStore.getState().character;
+            const currentLipFactor = useSentioBasicStore.getState().lipFactor;
+
+            if (currentCharacter === null) {
+                setCurrentCharacter(null);
+            } else {
+                // Just ensure the live2d manager is updated with current settings
+                setLive2dCharacter(currentCharacter);
+                Live2dManager.getInstance().setLipFactor(currentLipFactor);
+            }
         }
         
     }

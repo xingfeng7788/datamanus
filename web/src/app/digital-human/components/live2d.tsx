@@ -77,19 +77,14 @@ export function Live2d() {
                     background && (background.link.endsWith('.mp4') ? 
 
                     <video 
-
                         className='absolute top-0 left-0 w-full h-full object-cover z-[-1]' 
-
                         autoPlay 
-
                         muted 
-
                         loop
-
+                        playsInline
+                        preload="auto"
                         src={background.link}
-
                         style={{ pointerEvents: 'none' }}
-
                     />
 
                     :
