@@ -95,7 +95,7 @@ Datamanus 实现了一个分层的多智能体系统，其中有一个主管智�
 
 ```bash
 # 克隆仓库
-git clone https://github.com/Datamanus/Datamanus.git
+git clone ****
 cd Datamanus
 
 # 用uv创建并激活虚拟环境
