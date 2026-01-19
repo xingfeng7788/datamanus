@@ -160,37 +160,48 @@ export function WorkflowProgressView({
                       >
                         <div className="px-6 pb-6 pt-2 ml-3 border-l-2 border-gray-50 mb-2 ml-9">
                           <ul className="flex flex-col gap-4">
-                            {step.tasks
-                              .filter(
-                                (task) =>
-                                  !(
+                            {(() => {
+                                const tasks = step.tasks.filter(
+                                    (task) =>
+                                    !(
+                                        task.type === "thinking" &&
+                                        !task.payload.text &&
+                                        !task.payload.reason
+                                    )
+                                );
+                                
+                                // For non-planner agents, we reorder to put tool calls before thinking
+                                // This ensures the typing stream (thinking) stays at the bottom
+                                let renderedTasks = tasks;
+                                if (step.agentName !== "planner") {
+                                    const toolCalls = tasks.filter(t => t.type === "tool_call");
+                                    const thinking = tasks.filter(t => t.type === "thinking");
+                                    renderedTasks = [...toolCalls, ...thinking];
+                                }
+
+                                return renderedTasks.map((task) =>
                                     task.type === "thinking" &&
-                                    !task.payload.text &&
-                                    !task.payload.reason
-                                  ),
-                              )
-                              .map((task) =>
-                                task.type === "thinking" &&
-                                step.agentName === "planner" ? (
-                                  <PlanTaskView key={task.id} task={task} onImageClick={onImageClick} onFileClick={onFileClick} />
-                                ) : (
-                                  <li key={task.id} className="flex flex-col gap-2">
-                                    {task.type === "thinking" ? (
-                                      <Markdown
-                                        className="text-gray-600 text-sm leading-relaxed"
-                                        onImageClick={onImageClick}
-                                        onFileClick={onFileClick}
-                                      >
-                                        {task.payload.text}
-                                      </Markdown>
+                                    step.agentName === "planner" ? (
+                                    <PlanTaskView key={task.id} task={task} onImageClick={onImageClick} onFileClick={onFileClick} />
                                     ) : (
-                                      <div className="bg-gray-50/50 rounded-xl p-3 border border-gray-100">
-                                        <ToolCallView task={task} onImageClick={onImageClick} />
-                                      </div>
-                                    )}
-                                  </li>
-                                ),
-                              )}
+                                    <li key={task.id} className="flex flex-col gap-2">
+                                        {task.type === "thinking" ? (
+                                        <Markdown
+                                            className="text-gray-600 text-sm leading-relaxed"
+                                            onImageClick={onImageClick}
+                                            onFileClick={onFileClick}
+                                        >
+                                            {task.payload.text}
+                                        </Markdown>
+                                        ) : (
+                                        <div className="bg-gray-50/50 rounded-xl p-3 border border-gray-100">
+                                            <ToolCallView task={task} onImageClick={onImageClick} />
+                                        </div>
+                                        )}
+                                    </li>
+                                    )
+                                );
+                            })()}
                           </ul>
                         </div>
                       </motion.div>

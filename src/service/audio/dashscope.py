@@ -2,10 +2,13 @@ import os
 import logging
 import re
 import tempfile
+import json
+import httpx
+from http import HTTPStatus
 from typing import Optional
 import dashscope
 from dashscope.audio.tts_v2 import SpeechSynthesizer
-from dashscope.audio.asr import Recognition, RecognitionCallback
+from dashscope.audio.asr import Transcription
 from src.service.audio.base import ASRProvider, TTSProvider
 from src.config.env import DASHSCOPE_API_KEY, TTS_MODEL, ASR_MODEL
 
@@ -20,32 +23,54 @@ class DashScopeASR(ASRProvider):
             logger.error("DASHSCOPE_API_KEY not set")
             return None
 
-        class SimpleCallback(RecognitionCallback):
-            def on_open(self) -> None: pass
-            def on_close(self) -> None: pass
-            def on_event(self, result) -> None: pass
-            def on_error(self, result) -> None: pass
-            def on_complete(self) -> None: pass
-
         with tempfile.NamedTemporaryFile(suffix=f".{format}", delete=False) as temp_file:
             temp_file.write(audio_data)
             temp_path = temp_file.name
 
         try:
-            callback = SimpleCallback()
-            recognition = Recognition(model=ASR_MODEL,
-                                     callback=callback,
-                                     format=format,
-                                     sample_rate=sample_rate)
+            task_response = Transcription.async_call(
+                model=ASR_MODEL,
+                file_urls=[f"file://{temp_path}"]
+            )
             
-            result = recognition.call(temp_path)
+            transcribe_response = Transcription.wait(task=task_response.output.task_id)
             
-            if result.status_code == 200:
-                sentences = result.get_sentence()
-                if sentences:
-                    return "".join([s['text'] for s in sentences])
+            if transcribe_response.status_code == HTTPStatus.OK:
+                results = transcribe_response.output.get('results', [])
+                if not results:
+                    return None
+                
+                transcription = results[0]
+                
+                # Check for transcription text directly
+                if 'transcription' in transcription:
+                    content = transcription['transcription']
+                    if isinstance(content, list):
+                        return "".join([s.get('text', '') for s in content])
+                    return str(content)
+                
+                # Check for sentences
+                if 'sentences' in transcription:
+                    return "".join([s.get('text', '') for s in transcription['sentences']])
+                
+                # Handle transcription_url
+                if 'transcription_url' in transcription:
+                    url = transcription['transcription_url']
+                    async with httpx.AsyncClient() as client:
+                        resp = await client.get(url)
+                        if resp.status_code == 200:
+                            data = resp.json()
+                            # Standard format for paraformer transcription JSON
+                            if 'transcription' in data:
+                                content = data['transcription']
+                                if isinstance(content, list):
+                                    return "".join([s.get('text', '') for s in content])
+                                return str(content)
+                            if 'sentences' in data:
+                                return "".join([s.get('text', '') for s in data['sentences']])
+                            
             else:
-                logger.error(f"DashScope ASR failed: {result.message}")
+                logger.error(f"DashScope ASR failed: {transcribe_response.message}")
             return None
         except Exception as e:
             logger.error(f"DashScope ASR exception: {e}")

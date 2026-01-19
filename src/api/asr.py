@@ -1,6 +1,7 @@
 import logging
 import json
 import base64
+import os
 from typing import Dict, List, Any, Optional
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Depends
 from pydantic import BaseModel
@@ -99,7 +100,7 @@ async def api_asr_infer(
 @router.post("/adh/asr/v0/engine/file")
 async def api_asr_infer_file(
     file: UploadFile = File(...),
-    engine: str = Form("dashscope"),
+    engine: str = os.getenv("ASR_ENGINE", "dashscope"),
     config: str = Form("{}"),
     type: str = Form("mp3"),
     sampleRate: str = Form("16000"),

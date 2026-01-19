@@ -44,7 +44,7 @@ AGENT_TTS_MAP = {
     "data_analyst": "正在分析数据",
     "supervisor": "正在评估结果",
     "coordinator": "正在协调任务",
-    "vision": "正在分析图片",
+    "vision": "正在视觉分析",
     "knowledge": "正在查询知识库",
     "file_manager": "正在管理文件"
 }
