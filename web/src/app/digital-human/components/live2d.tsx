@@ -54,19 +54,24 @@ export function Live2d() {
     
 
         useEffect(() => {
+            let timeoutId: NodeJS.Timeout;
 
-            handleLoad();
-
-            window.addEventListener('resize', handleResize);
+            const checkScriptLoaded = () => {
+                if ((window as any).Live2DCubismCore) {
+                    handleLoad();
+                    window.addEventListener('resize', handleResize);
+                } else {
+                    timeoutId = setTimeout(checkScriptLoaded, 100);
+                }
+            };
+            
+            checkScriptLoaded();
 
             return () => {
-
+                clearTimeout(timeoutId);
                 window.removeEventListener('resize', handleResize);
-
                 handleBeforeUnload();
-
             }
-
         }, []);
 
     
