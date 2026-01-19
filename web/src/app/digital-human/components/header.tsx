@@ -33,7 +33,7 @@ function ChatModeSwitch() {
 
 export function Header() {
     return (
-        <div className="flex w-full h-[64px] p-6 justify-between items-center z-10 relative">
+        <div className="flex w-full h-[64px] p-6 justify-between items-center z-50 relative">
             {/* Replaced LogoBar with simple text or nothing */}
             <div className="font-bold text-lg text-gray-800">Digital Human</div>
             <div className="flex flex-row gap-4 items-center">

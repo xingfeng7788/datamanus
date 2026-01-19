@@ -24,7 +24,7 @@ export const Button = ({ children, onClick, onPress, className = "", variant, co
 export const Modal = ({ isOpen, onClose, children, size, ...props }: any) => {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-in fade-in duration-200">
       <div className={`bg-white/90 backdrop-blur-xl border border-white/20 rounded-3xl shadow-2xl w-full max-h-[90vh] overflow-hidden flex flex-col animate-in zoom-in-95 duration-200 ${size === '5xl' ? 'max-w-5xl' : 'max-w-3xl'}`}>
         {children}
       </div>
