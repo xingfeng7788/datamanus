@@ -6,6 +6,7 @@ from typing import Dict, List, Any, Optional
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Depends
 from pydantic import BaseModel
 
+from src.config.env import ASR_ENGINE
 from src.service.audio_service import speech_to_text
 from src.models.user import User
 from src.api.dependencies import get_current_user
@@ -100,7 +101,7 @@ async def api_asr_infer(
 @router.post("/adh/asr/v0/engine/file")
 async def api_asr_infer_file(
     file: UploadFile = File(...),
-    engine: str = os.getenv("ASR_ENGINE", "dashscope"),
+    engine: str = ASR_ENGINE,
     config: str = Form("{}"),
     type: str = Form("mp3"),
     sampleRate: str = Form("16000"),

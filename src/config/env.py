@@ -54,5 +54,31 @@ TTS_MODEL = os.getenv("TTS_MODEL", "cosyvoice-v1")
 ASR_MODEL = os.getenv("ASR_MODEL", "paraformer-v2")
 
 # Audio Engine Selection
-ASR_ENGINE = os.getenv("ASR_ENGINE", "dashscope")  # dashscope, openai, volcengine
-TTS_ENGINE = os.getenv("TTS_ENGINE", "dashscope")  # dashscope, openai, edge, volcengine
+ASR_ENGINE = os.getenv("ASR_ENGINE", "volcengine")  # dashscope, openai, volcengine, tencent, baidu, xunfei
+TTS_ENGINE = os.getenv("TTS_ENGINE", "dashscope")  # dashscope, openai, edge, volcengine, tencent, baidu, xunfei
+
+# Volcengine configuration
+VOLC_APP_ID = os.getenv("VOLC_APP_ID")
+VOLC_ACCESS_KEY = os.getenv("VOLC_ACCESS_KEY")
+VOLC_ASR_CLUSTER = os.getenv("VOLC_ASR_CLUSTER", "volcengine_streaming_common")
+VOLC_TTS_VOICE = os.getenv("VOLC_TTS_VOICE", "BV001_streaming")
+
+# Tencent Cloud configuration
+TENCENT_SECRET_ID = os.getenv("TENCENT_SECRET_ID")
+TENCENT_SECRET_KEY = os.getenv("TENCENT_SECRET_KEY")
+TENCENT_REGION = os.getenv("TENCENT_REGION", "ap-shanghai")
+
+# Baidu Cloud configuration
+BAIDU_APP_ID = os.getenv("BAIDU_APP_ID")
+BAIDU_API_KEY = os.getenv("BAIDU_API_KEY")
+BAIDU_SECRET_KEY = os.getenv("BAIDU_SECRET_KEY")
+
+# Xunfei configuration
+XUNFEI_APP_ID = os.getenv("XUNFEI_APP_ID")
+XUNFEI_API_KEY = os.getenv("XUNFEI_API_KEY")
+XUNFEI_API_SECRET = os.getenv("XUNFEI_API_SECRET")
+
+# FunASR configuration
+FUNASR_MODE = os.getenv("FUNASR_MODE", "server") # server, local
+FUNASR_SERVER_URL = os.getenv("FUNASR_SERVER_URL", "ws://localhost:10095")
+FUNASR_MODEL_DIR = os.getenv("FUNASR_MODEL_DIR", "iic/SenseVoiceSmall")
