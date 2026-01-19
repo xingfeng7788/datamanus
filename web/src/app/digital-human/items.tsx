@@ -11,10 +11,10 @@ export function Items() {
         <div className="relative">
             <button
                 onClick={() => setIsGalleryOpen(true)}
-                className="flex items-center justify-center w-10 h-10 rounded-full bg-white/80 border border-gray-200 shadow-sm hover:bg-gray-50 transition-colors"
+                className="flex items-center justify-center w-10 h-10 rounded-full bg-white/60 backdrop-blur-md border border-white/40 shadow-sm hover:bg-white/80 hover:shadow-md transition-all active:scale-95 group"
                 title="Gallery"
             >
-                <ImageIcon className="w-5 h-5 text-gray-700" />
+                <ImageIcon className="w-5 h-5 text-gray-700 group-hover:text-blue-600 transition-colors" />
             </button>
 
             <Gallery isOpen={isGalleryOpen} onClose={() => setIsGalleryOpen(false)}/>

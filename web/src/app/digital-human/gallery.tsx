@@ -55,48 +55,52 @@ function ImagesList({
 }) {
     const allTypes = [BACKGROUND_TYPE.ALL, CHARACTER_TYPE.ALL];
     return (
-        <div className="gap-6 grid grid-cols-2 sm:grid-cols-4 max-h-96">
+        <div className="gap-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 max-h-[500px] auto-rows-max p-1">
             {enable && descs.map((item, index) => (
                 (item.sub_type == showType || allTypes.includes(showType)) && <Card
-                    shadow="md"
+                    shadow="sm"
                     key={index}
                     isPressable
                     onPress={() => choiceFunc(index)}
                     className={clsx(
-                        "text-small justify-between h-fit",
+                        "text-small justify-between h-fit group transition-all duration-300 hover:-translate-y-1 hover:shadow-lg border-2",
                         {
-                            'text-blue-600 border-2 border-indigo-600': !!current && item.resource_id == current.resource_id,
+                            'border-blue-500 bg-blue-50/50': !!current && item.resource_id == current.resource_id,
+                            'border-transparent hover:border-blue-200': !current || item.resource_id != current.resource_id
                         }
                     )}
                 >
-                    <CardBody className="overflow-visible p-0">
+                    <CardBody className="overflow-visible p-2">
                         {
                             item.link.endsWith('.mp4') ?
-                            <video 
-                                className='w-full object-cover h-[120px]' 
-                                autoPlay 
-                                muted 
-                                loop
-                                poster={getSrcPath('image/loading.png')}
-                                src={item.link}
-                                style={{ pointerEvents: 'none' }}
-                            />
+                            <div className="relative overflow-hidden rounded-lg aspect-square">
+                                <video 
+                                    className='w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-500' 
+                                    autoPlay 
+                                    muted 
+                                    loop
+                                    poster={getSrcPath('image/loading.png')}
+                                    src={item.link}
+                                    style={{ pointerEvents: 'none' }}
+                                />
+                            </div>
                             :
-                            <Image
-                                shadow="sm"
-                                radius="lg"
-                                width="100%"
-                                alt={item.name}
-                                className="w-full object-cover h-[120px]"
-                                src={item.link}
-                                isZoomed={true}
-                                style={{ objectFit: "cover" }}
-                            />
+                            <div className="relative overflow-hidden rounded-lg aspect-square">
+                                <Image
+                                    shadow="none"
+                                    radius="none"
+                                    width="100%"
+                                    alt={item.name}
+                                    className="w-full h-full object-cover transform group-hover:scale-110 transition-transform duration-500"
+                                    src={item.link}
+                                    style={{ objectFit: "cover" }}
+                                />
+                            </div>
                         }
                         
                     </CardBody>
-                    <CardFooter className="text-small justify-between">
-                        <b>{item.name}</b>
+                    <CardFooter className="text-small justify-center pt-2 pb-2 bg-transparent">
+                        <b className="truncate px-2 text-gray-700 group-hover:text-blue-600 transition-colors">{item.name}</b>
                     </CardFooter>
                 </Card>
             ))}
@@ -112,12 +116,12 @@ function BackgroundsTab() {
         setEnable(background != null);
     }, [background]);
 
-    const [bgType, setBgType] = useState<string>('All');
+    const [bgType, setBgType] = useState<string>('全部');
     // bgType映射关系
     const bgTypeMap: Record<string, BACKGROUND_TYPE> = {
-        'All': BACKGROUND_TYPE.ALL,
-        'Static': BACKGROUND_TYPE.STATIC,
-        'Dynamic': BACKGROUND_TYPE.DYNAMIC,
+        '全部': BACKGROUND_TYPE.ALL,
+        '静态': BACKGROUND_TYPE.STATIC,
+        '动态': BACKGROUND_TYPE.DYNAMIC,
     };
     const getBackgrounds = (type: BACKGROUND_TYPE): ResourceModelExtend[] => {
         var backgrounds: ResourceModelExtend[] = [];
@@ -159,29 +163,30 @@ function BackgroundsTab() {
     }
 
     return (
-        <Card>
-            <CardBody>
-                <div className='flex flex-col gap-4 max-h-96 overflow-y-auto'>
-                    <Switch defaultSelected={background != null} color="primary" onValueChange={onEnableChange}>Enable Background</Switch>
-                    <Divider />
-                    {
-                        enable && <div className='flex flex-row items-center gap-2'>
-                            <Select
-                                className="max-w-md"
-                                name="bgTypeSelect"
-                                label="Type"
-                                key="Type"
-                                defaultSelectedKeys={[bgType]}
-                                onSelectionChange={(e: any) => setBgType(e.currentKey as string)}
-                            >
-                                {
-                                    Object.keys(bgTypeMap).map((key) => (
-                                        <SelectItem key={key}>{key}</SelectItem>
-                                    ))
-                                }
-                            </Select>
-                        </div>
-                    }
+        <Card className="bg-white/40 border-none shadow-none">
+            <CardBody className="p-0">
+                <div className='flex flex-col gap-6 max-h-[600px] overflow-y-auto p-1'>
+                    <div className="flex items-center justify-between bg-white/50 p-4 rounded-2xl border border-white/40 shadow-sm backdrop-blur-sm">
+                        <Switch defaultSelected={background != null} color="primary" onValueChange={onEnableChange}>启用背景</Switch>
+                        {
+                            enable && <div className='w-48'>
+                                <Select
+                                    name="bgTypeSelect"
+                                    label="类型"
+                                    key="Type"
+                                    defaultSelectedKeys={[bgType]}
+                                    onSelectionChange={(e: any) => setBgType(e.currentKey as string)}
+                                >
+                                    {
+                                        Object.keys(bgTypeMap).map((key) => (
+                                            <SelectItem key={key}>{key}</SelectItem>
+                                        ))
+                                    }
+                                </Select>
+                            </div>
+                        }
+                    </div>
+                    
                     <ImagesList
                         current={background}
                         descs={backgrounds}
@@ -197,13 +202,13 @@ function BackgroundsTab() {
 
 function CharactersTab() {
     const { character, setCharacter } = useSentioCharacterStore();
-    const [characterType, setCharacterType] = useState<string>('All');
+    const [characterType, setCharacterType] = useState<string>('全部');
     const { setLive2dCharacter } = useLive2D();
     // 映射关系
     const characterTypeMap: Record<string, CHARACTER_TYPE> = {
-        'All': CHARACTER_TYPE.ALL,
-        'IP': CHARACTER_TYPE.IP,
-        'Free': CHARACTER_TYPE.FREE,
+        '全部': CHARACTER_TYPE.ALL,
+        'IP专属': CHARACTER_TYPE.IP,
+        '免费': CHARACTER_TYPE.FREE,
     };
     const getCharacters = (type: CHARACTER_TYPE): ResourceModelExtend[] => {
         var characters: ResourceModelExtend[] = [];
@@ -238,27 +243,27 @@ function CharactersTab() {
 
 
     return (
-        <Card>
-            <CardBody>
-                <div className='flex flex-col gap-4 max-h-96 overflow-y-auto'>
-                    <div className='flex flex-row items-center gap-2'>
-                        <Select
-                            className="max-w-md"
-                            name="characterTypeSelect"
-                            label="Type"
-                            key="Type"
-                            defaultSelectedKeys={[characterType]}
-                            onSelectionChange={(e: any) => setCharacterType(e.currentKey as string)}
-                        >
-                            {
-                                Object.keys(characterTypeMap).map((key) => (
-                                    <SelectItem key={key}>{key}</SelectItem>
-                                ))
-                            }
-                        </Select>
+        <Card className="bg-white/40 border-none shadow-none">
+            <CardBody className="p-0">
+                <div className='flex flex-col gap-6 max-h-[600px] overflow-y-auto p-1'>
+                    <div className='flex flex-row items-center justify-between bg-white/50 p-4 rounded-2xl border border-white/40 shadow-sm backdrop-blur-sm'>
+                        <div className='w-48'>
+                            <Select
+                                name="characterTypeSelect"
+                                label="类型"
+                                key="Type"
+                                defaultSelectedKeys={[characterType]}
+                                onSelectionChange={(e: any) => setCharacterType(e.currentKey as string)}
+                            >
+                                {
+                                    Object.keys(characterTypeMap).map((key) => (
+                                        <SelectItem key={key}>{key}</SelectItem>
+                                    ))
+                                }
+                            </Select>
+                        </div>
                     </div>
 
-                    <Link className='hover:underline text-sm w-fit ml-2' href={BUSINESS_COOPERATION_URL} color='warning'>👉 Custom Model</Link>
                     <ImagesList
                         current={character}
                         descs={characters}
@@ -274,11 +279,11 @@ function CharactersTab() {
 
 function GalleryTabs() {
     return (
-        <Tabs aria-label="Gallery">
-            <Tab key='characters' title="Characters">
+        <Tabs aria-label="资源库">
+            <Tab key='characters' title="数字人">
                 <CharactersTab />
             </Tab>
-            <Tab key='backgrounds' title="Backgrounds">
+            <Tab key='backgrounds' title="背景">
                 <BackgroundsTab />
             </Tab>
         </Tabs>
@@ -295,13 +300,13 @@ export function Gallery({ isOpen: open, onClose }: { isOpen: boolean, onClose: (
             onClose={onClose}
             size="5xl"
         >
-            <ModalHeader>Gallery</ModalHeader>
-            <ModalBody className="h-[70vh]">
+            <ModalHeader className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">资源库</ModalHeader>
+            <ModalBody className="h-[70vh] bg-gradient-to-br from-white/40 to-white/10">
                 <GalleryTabs />
             </ModalBody>
             <ModalFooter>
-                <Button color="danger" variant="light" onPress={onClose}>
-                    Close
+                <Button color="danger" variant="light" onPress={onClose} className="hover:bg-red-50 font-medium">
+                    关闭
                 </Button>
             </ModalFooter>
         </Modal>
