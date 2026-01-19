@@ -43,6 +43,12 @@ const ChatThink = memo(({message, thinking}: {message: string, thinking: boolean
     )
 });
 
+const isWorkflowComplex = (workflow: any) => {
+    if (!workflow || !workflow.steps) return false;
+    const complexAgents = ['browser', 'coder', 'researcher', 'data_analyst', 'vision', 'file_manager', 'supervisor', 'planner'];
+    return workflow.steps.some((step: any) => complexAgents.includes(step.agentName));
+}
+
 export const ChatRecord = () => {
     const chatbotRef = useRef<HTMLDivElement>(null);
     const { chatRecord, clearChatRecord } = useChatRecordStore();
@@ -81,14 +87,14 @@ export const ChatRecord = () => {
                             <Card className={clsx(
                                 "backdrop-blur-sm border-white/20 shadow-lg",
                                 message.role == CHAT_ROLE.HUMAN ? "bg-blue-50/70" : "bg-white/70",
-                                (message.role == CHAT_ROLE.AI && message.workflow && message.workflow.steps.length > 0) 
+                                (message.role == CHAT_ROLE.AI && message.workflow && message.workflow.steps.length > 0 && isWorkflowComplex(message.workflow)) 
                                     ? "max-w-4xl w-full" 
                                     : "max-w-[85%] md:max-w-lg"
                                 )}
                             >
                                 <CardBody className='p-4 md:p-5 flex flex-col gap-3'>
                                     {/* Workflow 展示 */}
-                                    {message.role == CHAT_ROLE.AI && message.workflow && message.workflow.steps.length > 0 && (
+                                    {message.role == CHAT_ROLE.AI && message.workflow && message.workflow.steps.length > 0 && isWorkflowComplex(message.workflow) && (
                                         <div className="mb-2">
                                             <WorkflowProgressView 
                                                 workflow={message.workflow} 
@@ -104,8 +110,8 @@ export const ChatRecord = () => {
                                     }
                                     {/* 回复内容展示 */}
                                     {/*这里将\n替换为 两个空格 + \n 是为了兼容Markdown的语法 */}
-                                    {/* 如果已经有 reporter 步骤（Final Report），则隐藏重复的 content */}
-                                    {(!message.workflow?.steps?.some((s: any) => s.agentName === 'reporter')) && (
+                                    {/* 如果已经有 reporter 步骤（Final Report），则隐藏重复的 content，除非 workflow 很简单 */}
+                                    {(!message.workflow?.steps?.some((s: any) => s.agentName === 'reporter') || !isWorkflowComplex(message.workflow)) && (
                                         <Markdown remarkPlugins={[remarkGfm]}>{message.content.replace(/\\n/g, "  \n")}</Markdown>
                                     )}
                                 </CardBody>
