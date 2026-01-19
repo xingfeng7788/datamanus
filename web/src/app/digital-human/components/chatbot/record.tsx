@@ -58,29 +58,29 @@ export const ChatRecord = () => {
         clearChatRecord();
     }, []);
     return (
-        <div className='flex-1 min-h-0 flex flex-col w-full space-y-4 p-3 overflow-y-auto no-scrollbar z-10' ref={chatbotRef}>
+        <div className='flex-1 min-h-0 flex flex-col w-full max-w-5xl mx-auto space-y-6 p-4 md:p-6 overflow-y-auto no-scrollbar z-10' ref={chatbotRef}>
             {
                 chatRecord.map((message: ChatMessage, index: number) => (
-                    <div key={index}>
+                    <div key={index} className="w-full">
                         <div className={clsx(
-                            "flex gap-2 items-start",
-                            message.role == CHAT_ROLE.HUMAN ? "justify-end" : ""
+                            "flex gap-3 items-start",
+                            message.role == CHAT_ROLE.HUMAN ? "flex-row-reverse" : "flex-row"
                         )}>
                             <div className={clsx(
-                                "min-w-8",
-                                message.role == CHAT_ROLE.HUMAN ? "text-gray-400 order-2" : "text-yellow-400 order-1"
+                                "flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center shadow-md",
+                                message.role == CHAT_ROLE.HUMAN ? "bg-blue-100 text-blue-600" : "bg-yellow-100 text-yellow-600"
                             )}>
                                 {message.role == CHAT_ROLE.HUMAN ? <User className='size-6' /> : <Sun className='size-6' />}
                             </div>
                             <Card className={clsx(
-                                "opacity-80",
-                                message.role == CHAT_ROLE.HUMAN ? "order-1 max-w-md" : "order-2",
+                                "backdrop-blur-sm border-white/20 shadow-lg",
+                                message.role == CHAT_ROLE.HUMAN ? "bg-blue-50/70" : "bg-white/70",
                                 (message.role == CHAT_ROLE.AI && message.workflow && message.workflow.steps.length > 0) 
                                     ? "max-w-4xl w-full" 
-                                    : "max-w-md"
+                                    : "max-w-[85%] md:max-w-lg"
                                 )}
                             >
-                                <CardBody className='flex flex-col gap-2'>
+                                <CardBody className='p-4 md:p-5 flex flex-col gap-3'>
                                     {/* Workflow 展示 */}
                                     {message.role == CHAT_ROLE.AI && message.workflow && message.workflow.steps.length > 0 && (
                                         <div className="mb-2">

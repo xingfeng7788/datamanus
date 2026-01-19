@@ -72,6 +72,7 @@ dependencies = [
     "dashscope>=1.25.8",
     "pydub>=0.25.1",
     "websockets>=15.0.1",
+    "yacs==0.1.8",
 ]
 
 [project.optional-dependencies]

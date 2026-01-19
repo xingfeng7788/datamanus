@@ -103,15 +103,15 @@ export const ChatInput = memo(({
     })
 
     return (
-        <div className='flex flex-col w-4/5 md:w-2/3 2xl:w-1/2 items-start z-10 gap-2'>
-            <div className='flex w-full items-center z-10 bg-white/80 rounded-full px-4 py-2 border border-gray-200 shadow-sm gap-2'>
+        <div className='flex flex-col w-full items-center z-10 gap-2'>
+            <div className='flex w-full items-center z-10 bg-white/60 backdrop-blur-md rounded-2xl px-4 py-3 border border-white/20 shadow-xl gap-2 transition-all hover:bg-white/70 focus-within:bg-white/80 focus-within:shadow-2xl'>
                 <button
                     type="button"
                     disabled={!enableASR}
                     aria-label="toggle microphone"
                     className={clsx(
-                        "focus:outline-none p-1 rounded-full transition-colors",
-                        startMicRecord ? "text-red-500 bg-red-100" : enableASR ? "text-gray-600 hover:text-blue-500 hover:bg-gray-100" : "text-gray-300 cursor-not-allowed"
+                        "focus:outline-none p-2 rounded-xl transition-all",
+                        startMicRecord ? "text-red-500 bg-red-100 animate-pulse" : enableASR ? "text-gray-600 hover:text-blue-500 hover:bg-blue-50" : "text-gray-300 cursor-not-allowed"
                     )}
                     onClick={startMicRecord ? handleStopRecord : handleStartRecord}
                 >
@@ -188,7 +188,7 @@ export const ChatVadInput = memo(() => {
         let asrResult = ""
         try {
             asrResult = await api_asr_infer_file(asrEngine, asrSettings, mp3Blob);
-            if (asrResult.length > 0) {
+            if (asrResult && asrResult.length > 0) {
                 chat(asrResult);
             }
         } catch (e) {

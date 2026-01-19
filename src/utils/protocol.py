@@ -1,5 +1,7 @@
 import struct
 from enum import Enum
+from typing import Optional, Union, List, Dict, Tuple
+from pydantic import BaseModel
 
 
 class StrEnum(str, Enum):
@@ -12,6 +14,76 @@ class IntEnum(int, Enum):
         return str(self.value)
 
 
+class ENGINE_TYPE(StrEnum):
+    ASR = "ASR"
+    TTS = "TTS"
+    LLM = "LLM"
+    AGENT = "AGENT"
+
+
+class GENDER_TYPE(StrEnum):
+    MALE = 'MALE'
+    FEMALE = 'FEMALE'
+
+
+class PARAM_TYPE(StrEnum):
+    STRING = 'string'
+    INT = 'int'
+    FLOAT = 'float'
+    BOOL = 'bool'
+
+
+class AUDIO_TYPE(StrEnum):
+    MP3 = 'mp3'
+    WAV = 'wav'
+
+
+class ROLE_TYPE(StrEnum):
+    SYSTEM = 'system'
+    USER = 'user'
+    ASSISTANT = 'assistant'
+    TOOL = 'tool'
+
+
+class INFER_TYPE(StrEnum):
+    NORMAL = 'normal'
+    STREAM = 'stream'
+
+
+class RESPONSE_CODE(IntEnum):
+    OK = 0
+    ERROR = -1
+
+
+class BaseResponse(BaseModel):
+    code: RESPONSE_CODE
+    message: str
+
+
+class BaseMessage(BaseModel):
+    """
+    Base Protocol
+    """
+    def __str__(self) -> str:
+       return f'Message({self.model_dump()})'
+
+
+class AudioMessage(BaseMessage):
+    data: Optional[Union[str, bytes]] = None
+    type: AUDIO_TYPE = AUDIO_TYPE.WAV
+    sampleRate: int = 16000
+    sampleWidth: int = 2
+
+
+class TextMessage(BaseMessage):
+    data: Optional[str] = None
+
+
+class RoleMessage(BaseMessage):
+    role: ROLE_TYPE
+    content: str
+
+
 class EVENT_TYPE(StrEnum):
     CONVERSATION_ID = 'conversation_id'
     MESSAGE_ID = 'message_id'
@@ -21,6 +93,41 @@ class EVENT_TYPE(StrEnum):
     TASK = 'task'
     DONE = 'done'
     ERROR = 'error'
+
+
+class VoiceDesc(BaseModel):
+    name: str
+    gender: GENDER_TYPE
+
+
+class ParamDesc(BaseModel):
+    name: str
+    description: str
+    type: PARAM_TYPE
+    required: bool
+    range: List[Union[str, int, float]] = []
+    choices: List[Union[str, int, float]] = []
+    default: Union[str, int, float, bool]
+
+
+class EngineDesc(BaseModel):
+    name: str
+    type: ENGINE_TYPE
+    infer_type: INFER_TYPE
+    desc: str = ""
+    meta: Dict = {}
+
+
+class EngineConfig(BaseModel):
+    name: str
+    type: ENGINE_TYPE
+    config: Dict
+
+
+class UserDesc(BaseModel):
+    user_id: str
+    request_id: str
+    cookie: str
 
 
 def eventStreamResponse(event: EVENT_TYPE, data: str) -> str:
@@ -111,3 +218,63 @@ def struct_message(action: str, message: str | bytes) -> bytes:
     # 打包协议头部: action(18字节) + payload_size(4字节)
     header = struct.pack(PROTOCOL_HEADER_FORMAT, action_bytes, payload_size)
     return header + message
+
+
+def parse_message(message: bytes) -> Tuple[str, bytes]:
+    """解析接收到的消息"""
+    if len(message) < PROTOCOL_HEADER_SIZE:
+        raise ValueError(
+            f"Message too short: {len(message)} bytes, expected at least {PROTOCOL_HEADER_SIZE}"
+        )
+    # 解析协议头部: action(18字节) + payload_size(4字节)
+    action, payload_size = struct.unpack(
+        PROTOCOL_HEADER_FORMAT, message[:PROTOCOL_HEADER_SIZE]
+    )
+
+    expected_total_size = PROTOCOL_HEADER_SIZE + payload_size
+    if len(message) != expected_total_size:
+        raise ValueError(
+            f"Message size mismatch: got {len(message)} bytes, expected {expected_total_size}"
+        )
+
+    # 提取payload
+    payload = message[PROTOCOL_HEADER_SIZE : PROTOCOL_HEADER_SIZE + payload_size] if payload_size > 0 else b""
+
+    return (action.decode("utf-8").strip(), payload)
+
+
+from fastapi import WebSocket
+
+class WebSocketHandler(): 
+    """
+    websocket处理类(协议控制)
+    """
+
+    @staticmethod
+    async def connect(ws: WebSocket) -> None:
+        """连接WebSocket"""
+        await ws.accept()
+    
+    @staticmethod
+    async def disconnect(ws: WebSocket):
+        """断开WebSocket连接"""
+        await ws.close()
+
+    @staticmethod
+    async def send_message(ws: WebSocket, action: str, message: str | bytes = b'') -> None:
+        """发送WebSocket消息"""
+        data = struct_message(action, message)
+        await ws.send_bytes(data)
+    
+    @staticmethod
+    async def recv_message(ws: WebSocket) -> Tuple[str, bytes]:
+        """接收WebSocket消息"""
+        message = await ws.receive_bytes()
+        action, payload = parse_message(message)
+        return action, payload
+
+
+class UserDesc(BaseModel):
+    user_id: str
+    request_id: str
+    cookie: str

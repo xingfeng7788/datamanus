@@ -51,4 +51,8 @@ LANGGRAPH_RECURSION_LIMIT = int(os.getenv("LANGGRAPH_RECURSION_LIMIT", '25'))
 # DashScope configuration (Alibaba Bailian)
 DASHSCOPE_API_KEY = os.getenv("DASHSCOPE_API_KEY")
 TTS_MODEL = os.getenv("TTS_MODEL", "cosyvoice-v1")
-ASR_MODEL = os.getenv("ASR_MODEL", "paraformer-v1")
+ASR_MODEL = os.getenv("ASR_MODEL", "paraformer-v2")
+
+# Audio Engine Selection
+ASR_ENGINE = os.getenv("ASR_ENGINE", "dashscope")  # dashscope, openai, volcengine
+TTS_ENGINE = os.getenv("TTS_ENGINE", "dashscope")  # dashscope, openai, edge, volcengine

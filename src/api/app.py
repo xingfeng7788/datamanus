@@ -27,6 +27,7 @@ from src.service.workflow_service import run_agent_workflow
 from src.tools import ingest_database_metadata_tool
 from src.service.feedback_service import ingest_like_event
 from src.api.digital_human import router as digital_human_router
+from src.api.asr import router as asr_router
 from src.service.memory_service import process_user_memory, retrieve_user_memories
 from src.api.auth import router as auth_router
 from src.api.history import router as history_router
@@ -47,6 +48,10 @@ from fastapi import BackgroundTasks
 from src.models.admin import KnowledgeGraph, DatabaseConfig
 from src.database import SessionLocal
 from src.tools import ingest_files_tool
+# from digitalHuman.engine import EnginePool
+# from digitalHuman.agent import AgentPool
+# from digitalHuman.utils import config as dh_config
+
 # Configure logging
 logger = logging.getLogger(__name__)
 
@@ -56,7 +61,21 @@ app = FastAPI(
     description="API for DataManus LangGraph-based agent workflow",
     version="0.1.0",
 )
+
+# Add CORS middleware FIRST
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Allows all origins
+    allow_credentials=True,
+    allow_methods=["*"],  # Allows all methods
+    allow_headers=["*"],  # Allows all headers
+    expose_headers=["x-token"], # Allow frontend to access the new token header
+)
+
 Base.metadata.create_all(bind=engine)
+
+# Initialize Digital Human Engines and Agents
+
 
 class TokenRefreshMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
@@ -86,17 +105,8 @@ app.include_router(history_router)
 app.include_router(admin_router)
 app.include_router(system_router)
 app.include_router(digital_human_router, prefix="/api")
+app.include_router(asr_router, prefix="/api")
 
-
-# Add CORS middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # Allows all origins
-    allow_credentials=True,
-    allow_methods=["*"],  # Allows all methods
-    allow_headers=["*"],  # Allows all headers
-    expose_headers=["x-token"], # Allow frontend to access the new token header
-)
 
 # Serve static files from the assets directory
 ASSETS_DIR = "assets"

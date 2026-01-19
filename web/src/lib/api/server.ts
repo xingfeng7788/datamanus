@@ -79,7 +79,7 @@ export async function api_asr_infer_file(
     formData.append('sampleWidth', String(sampleWidth));
 
     return filePost(path, formData, null).then((response: PROTOCOL.StringResponse) => {
-        return response.data;
+        return response.data || "";
     }).catch(() => {
         return "";
     })

@@ -33,6 +33,8 @@ from src.utils.protocol import (
 
 logger = logging.getLogger(__name__)
 
+router = APIRouter()
+
 # Map agent names to friendly TTS text
 AGENT_TTS_MAP = {
     "planner": "正在规划任务目标",
@@ -46,6 +48,7 @@ AGENT_TTS_MAP = {
     "knowledge": "正在查询知识库",
     "file_manager": "正在管理文件"
 }
+
 
 class AgentEngineInput(BaseModel):
     engine: str = "default"
@@ -85,8 +88,11 @@ def split_sentences(text: str):
         
     return sentences, remaining_part
 
-router = APIRouter()
-# ... (rest of imports and models) ...
+
+
+
+
+
 
 @router.post("/adh/agent/v0/engine")
 async def api_digital_human_stream(
@@ -216,6 +222,8 @@ async def api_digital_human_stream(
             # Extract config options
             deep_thinking = request.config.get("deep_thinking_mode", False)
             search_first = request.config.get("search_before_planning", False)
+            tts_engine = request.config.get("tts_engine")
+            tts_voice = request.config.get("tts_voice")
             
             async for event in run_agent_workflow(
                 workflow_messages,
@@ -243,7 +251,7 @@ async def api_digital_human_stream(
                     tts_text = AGENT_TTS_MAP.get(agent_name)
                     if tts_text:
                         try:
-                            audio = await text_to_speech(tts_text)
+                            audio = await text_to_speech(tts_text, voice=tts_voice, engine=tts_engine)
                             if audio:
                                 yield eventStreamAudio(base64.b64encode(audio).decode("utf-8"))
                         except Exception as e:
@@ -278,7 +286,7 @@ async def api_digital_human_stream(
                                 sentences, content_buffer = split_sentences(content_buffer)
                                 for s in sentences:
                                     try:
-                                        audio = await text_to_speech(s)
+                                        audio = await text_to_speech(s, voice=tts_voice, engine=tts_engine)
                                         if audio:
                                             yield eventStreamAudio(base64.b64encode(audio).decode("utf-8"))
                                     except Exception as e:
@@ -287,7 +295,7 @@ async def api_digital_human_stream(
             # Process remaining buffer for TTS
             if content_buffer.strip():
                 try:
-                    audio = await text_to_speech(content_buffer)
+                    audio = await text_to_speech(content_buffer, voice=tts_voice, engine=tts_engine)
                     if audio:
                         yield eventStreamAudio(base64.b64encode(audio).decode("utf-8"))
                 except Exception as e:
