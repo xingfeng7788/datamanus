@@ -25,7 +25,7 @@ function ChatModeSwitch() {
         >
             {chatMode === CHAT_MODE.IMMSERSIVE ? <UserMinus className="w-4 h-4"/> : <UserPlus className="w-4 h-4"/>}
             <span className="text-sm font-medium">
-                {chatMode === CHAT_MODE.IMMSERSIVE ? "Exit Immersive" : "Immersive Mode"}
+                {chatMode === CHAT_MODE.IMMSERSIVE ? "退出沉浸式" : "沉浸式模式"}
             </span>
         </button>
     )

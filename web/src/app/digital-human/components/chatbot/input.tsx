@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect, memo } from 'react';
-import { StopCircle, Mic, Send, Paperclip } from 'lucide-react';
+import { StopCircle, Mic, Send, Paperclip, Square } from 'lucide-react';
 import { useSentioAsrStore, useChatRecordStore } from '~/lib/store/sentio';
 import { CHAT_ROLE } from '~/lib/protocol';
 import { api_asr_infer_file } from '~/lib/api/server';
@@ -177,7 +177,7 @@ export const ChatVadInput = memo(() => {
     const canvasRef = useRef<HTMLCanvasElement | null>(null)
     const ctxRef = useRef<CanvasRenderingContext2D | null>(null)
     const { engine: asrEngine, settings: asrSettings } = useSentioAsrStore();
-    const { chat, abort } = useChatWithAgent();
+    const { chat, abort, chatting } = useChatWithAgent();
     const { startAudioTimer, stopAudioTimer } = useAudioTimer();
     const waveData = useRef<Uint8Array | null>();
     const drawId = useRef<number | null>(null);
@@ -200,6 +200,7 @@ export const ChatVadInput = memo(() => {
         onnxWASMBasePath: getSrcPath("vad/"),
         // model: "v5",
         onSpeechStart: () => {
+            if (chatting) return;
             abort();
             startAudioTimer();
         },
@@ -209,11 +210,20 @@ export const ChatVadInput = memo(() => {
             waveData.current = dataUnit8Array;
         },
         onSpeechEnd: (audio) => {
+            if (chatting) return;
             if (stopAudioTimer()) {
                 handleSpeechEnd(audio);
             }
         },
     });
+
+    useEffect(() => {
+        if (chatting) {
+            vad.pause();
+        } else {
+            vad.start();
+        }
+    }, [chatting, vad])
 
     const initCanvas = () => {
         const dpr = window.devicePixelRatio || 1
@@ -276,13 +286,24 @@ export const ChatVadInput = memo(() => {
     }, [])
 
     return (
-        <div className='flex flex-col h-10 w-1/2 md:w-1/3 items-center'>
+        <div className='flex flex-col h-10 w-1/2 md:w-1/3 items-center relative'>
+            {chatting && (
+                <div className="absolute inset-0 z-20 flex items-center justify-center">
+                     <button 
+                        onClick={abort}
+                        className="flex items-center gap-2 px-4 py-1.5 bg-red-500/80 hover:bg-red-600 hover:scale-105 text-white rounded-full transition-all shadow-md backdrop-blur-sm"
+                    >
+                        <Square className="fill-current" size={14} />
+                        <span className="text-sm font-medium">Interrupt</span>
+                    </button>
+                </div>
+            )}
             {vad.loading && <div className='flex flex-row gap-1 items-center'>
                     <p className='text-xl font-bold'>Loading VAD...</p>
                     <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-900"></div>
                 </div>
             }
-            <canvas id="voice-input" className='h-full w-full' />
+            <canvas id="voice-input" className={clsx('h-full w-full', chatting && 'opacity-20')} />
         </div>
         
     )
@@ -291,13 +312,18 @@ export const ChatVadInput = memo(() => {
 export const ChatStreamInput = memo(() => {
     const canvasRef = useRef<HTMLCanvasElement | null>(null)
     const ctxRef = useRef<CanvasRenderingContext2D | null>(null)
-    const { chat, abort } = useChatWithAgent();
+    const { chat, abort, chatting } = useChatWithAgent();
+    const chattingRef = useRef(chatting);
     const { engine, settings } = useSentioAsrStore();
     const { getLastRecord, updateLastRecord, addChatRecord, deleteLastRecord } = useChatRecordStore();
     const waveData = useRef<Uint8Array | null>();
     const drawId = useRef<number | null>(null);
     const [engineLoading, setEngineLoading] = useState<boolean>(true);
     const engineReady = useRef<boolean>(false);
+
+    useEffect(() => {
+        chattingRef.current = chatting;
+    }, [chatting]);
 
     const initCanvas = () => {
         const dpr = window.devicePixelRatio || 1
@@ -399,6 +425,8 @@ export const ChatStreamInput = memo(() => {
             16000 / 1000 * 60 * 2, // 60ms数据(字节数, 一个frame 16位, 2个byte)
             (chunk: Uint8Array) => {
                 try {
+                    // Do not send if chatting
+                    if (chattingRef.current) return;
                     if (asrWsClient.isConnected && engineReady.current) {
                         asrWsClient.sendMessage(WS_SEND_ACTION_TYPE.ENGINE_PARTIAL_INPUT, chunk) 
                     }
@@ -425,13 +453,24 @@ export const ChatStreamInput = memo(() => {
     }, [])
 
     return (
-        <div className='flex flex-col h-10 w-1/2 md:w-1/3 items-center'>
+        <div className='flex flex-col h-10 w-1/2 md:w-1/3 items-center relative'>
+            {chatting && (
+                <div className="absolute inset-0 z-20 flex items-center justify-center">
+                     <button 
+                        onClick={abort}
+                        className="flex items-center gap-2 px-4 py-1.5 bg-red-500/80 hover:bg-red-600 hover:scale-105 text-white rounded-full transition-all shadow-md backdrop-blur-sm"
+                    >
+                        <Square className="fill-current" size={14} />
+                        <span className="text-sm font-medium">Interrupt</span>
+                    </button>
+                </div>
+            )}
             {engineLoading && <div className='flex flex-row gap-1 items-center'>
                     <p className='text-xl font-bold'>Loading Engine...</p>
                     <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-900"></div>
                 </div>
             }
-            <canvas id="voice-input" className='h-full w-full' />
+            <canvas id="voice-input" className={clsx('h-full w-full', chatting && 'opacity-20')} />
         </div>
         
     )
