@@ -23,7 +23,7 @@ export default function App() {
 
     return (
         <div className='w-full h-full relative'>
-            <Script src="/live2dcubismcore.min.js" strategy="beforeInteractive" />
+            <Script src="/live2dcubismcore.min.js" strategy="afterInteractive" />
             {
                 isLoading ?
                 <div className="w-screen h-screen z-10 flex items-center justify-center bg-white/80">
