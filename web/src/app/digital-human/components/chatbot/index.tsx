@@ -13,14 +13,38 @@ import {
 function FreedomChatBot() {
     const { chatMode } = useSentioChatModeStore();
     const { infer_type } = useSentioAsrStore();
-    return (
-        <div className="flex flex-col h-[calc(100vh-64px)] w-full relative">
-            <div className="flex-1 overflow-hidden flex flex-col items-center">
-                <ChatRecord />
+
+    if (chatMode === CHAT_MODE.IMMSERSIVE) {
+        return (
+            <div className="flex flex-col h-[calc(100vh-64px)] w-full relative">
+                <div className="flex-1 overflow-hidden flex flex-col items-center">
+                    <ChatRecord />
+                </div>
+                <div className="w-full flex justify-center py-4 md:py-6 px-4 z-0">
+                    <div className="w-full max-w-4xl flex justify-center">
+                        {infer_type == IFER_TYPE.NORMAL ? <ChatVadInput/> : <ChatStreamInput />}
+                    </div>
+                </div>
             </div>
-            <div className="w-full flex justify-center py-4 md:py-6 px-4 z-20">
-                <div className="w-full max-w-4xl flex justify-center">
-                    {chatMode == CHAT_MODE.IMMSERSIVE ? (infer_type == IFER_TYPE.NORMAL ? <ChatVadInput/> : <ChatStreamInput />) : <ChatInput />}
+        )
+    }
+
+    return (
+        <div className="flex flex-row h-[calc(100vh-64px)] w-full relative overflow-hidden">
+            {/* Left side: Placeholder for Digital Human (Live2D occupies the absolute background) */}
+            <div className="hidden lg:flex lg:w-1/2 h-full pointer-events-none items-center justify-center">
+                {/* Space reserved for Digital Human on the left */}
+            </div>
+
+            {/* Right side: Chat interface */}
+            <div className="w-full lg:w-1/2 h-full flex flex-col bg-white/20 backdrop-blur-sm border-l border-white/20 shadow-2xl z-0">
+                <div className="flex-1 overflow-hidden flex flex-col">
+                    <ChatRecord />
+                </div>
+                <div className="w-full flex justify-center py-4 px-4 bg-white/40 border-t border-white/10">
+                    <div className="w-full max-w-2xl flex justify-center">
+                        <ChatInput />
+                    </div>
                 </div>
             </div>
         </div>

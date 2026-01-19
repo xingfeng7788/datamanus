@@ -3,12 +3,15 @@
 import React, { useEffect } from 'react';
 import { LAppDelegate } from '~/lib/live2d/src/lappdelegate';
 import * as LAppDefine from '~/lib/live2d/src/lappdefine';
-import { useSentioBackgroundStore } from "~/lib/store/sentio";
+import { useSentioBackgroundStore, useSentioChatModeStore } from "~/lib/store/sentio";
 import { useLive2D } from '../hooks/live2d';
+import { CHAT_MODE } from '~/lib/protocol';
+import clsx from 'clsx';
 
 export function Live2d() {
     const { ready } = useLive2D();
     const { background } = useSentioBackgroundStore();
+    const { chatMode } = useSentioChatModeStore();
 
     const handleLoad = () => {
         if (LAppDelegate.getInstance().initialize() == false) {
@@ -119,7 +122,10 @@ export function Live2d() {
 
                     id="live2dCanvas"
 
-                    className='w-full h-full bg-center bg-cover relative z-0'
+                    className={clsx(
+                        'h-full bg-center bg-cover relative z-0 transition-all duration-500 ease-in-out',
+                        chatMode === CHAT_MODE.DIALOGUE ? 'w-full lg:w-1/2' : 'w-full'
+                    )}
 
                 />
 
