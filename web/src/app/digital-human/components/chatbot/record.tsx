@@ -49,7 +49,13 @@ export const ChatRecord = () => {
     useEffect(() => {
         // 聊天滚动条到底部
         if (chatbotRef.current) {
-            chatbotRef.current.scrollTop = chatbotRef.current.scrollHeight + 100;
+            const container = chatbotRef.current;
+            // Only auto-scroll if user is already near the bottom (within 150px)
+            const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 150;
+            
+            if (isNearBottom) {
+                container.scrollTop = container.scrollHeight + 100;
+            }
         }
     }, [chatRecord]);
 

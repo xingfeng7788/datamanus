@@ -49,23 +49,31 @@ export function WorkflowProgressView({
 
     const currentStepCount = steps.length;
     
-    // Only auto-expand if we have new steps or it's the very first live render
+    // Auto-expand the latest step
     if (currentStepCount > 0) {
         const latestStepId = steps[currentStepCount - 1]?.id;
         
         if (latestStepId) {
             setExpandedSteps(prev => {
+                if (prev.has(latestStepId)) return prev;
                 const next = new Set(prev);
-                // Collapse all previous steps to keep focus on the new one
-                // (Optional: remove this clear() if you want to keep history expanded)
-                next.clear(); 
                 next.add(latestStepId);
                 return next;
             });
         }
     }
     prevStepCountRef.current = currentStepCount;
-  }, [steps.length, isLive]);
+  }, [steps, isLive]);
+
+  // Auto-scroll to the bottom of the main content area when steps or expansion change
+  useEffect(() => {
+    if (isLive && scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTo({
+            top: scrollContainerRef.current.scrollHeight,
+            behavior: "smooth"
+        });
+    }
+  }, [steps, expandedSteps, isLive]);
 
   const toggleStep = (id: string) => {
     setExpandedSteps(prev => {
@@ -218,23 +226,44 @@ export function WorkflowProgressView({
 }
 
 function PlanTaskView({ task, onImageClick, onFileClick }: { task: ThinkingTask; onImageClick?: (url: string) => void; onFileClick?: (url: string, name: string) => void; }) {
-  const plan = useMemo<{ 
-    title?: string;
-    steps?: { title?: string; description?: string }[];
-  }>(() => {
-    if (task.payload.text) {
-      return parse(task.payload.text);
+  const planData = useMemo(() => {
+    const text = task.payload.text?.trim() || "";
+    if (text.startsWith('{') || text.includes('"thought"') || text.includes('"steps"')) {
+      try {
+          const parsed = parse(text);
+          if (parsed && typeof parsed === 'object') {
+              return {
+                  isJson: true,
+                  title: parsed.title,
+                  steps: Array.isArray(parsed.steps) ? parsed.steps : [],
+                  thought: parsed.thought
+              };
+          }
+      } catch (e) {}
     }
-    return {};
-  }, [task]);
+    return { isJson: false };
+  }, [task.payload.text]);
   
-  const [showReason, setShowReason] = useState(true);
-  const reason = task.payload.reason;
-  const markdown = `#### ${plan.title ?? ""}\n\n${plan.steps?.map((step) => `- **${step.title ?? ""}**\n  ${step.description ?? ""}`).join("\n") ?? ""}`;
+  const [showReason, setShowReason] = useState(false);
+  const reason = planData.thought || task.payload.reason;
   
+  // If it looks like JSON but parsing is still incomplete or failing, 
+  // we try to hide the raw JSON and show a loading state or partial content.
+  const isLikelyJson = task.payload.text?.trim().startsWith('{');
+
+  if (!planData.isJson && !isLikelyJson) {
+      return (
+        <li className="flex flex-col gap-2">
+            <Markdown className="text-gray-600 text-sm leading-relaxed" onImageClick={onImageClick} onFileClick={onFileClick}>
+                {task.payload.text}
+            </Markdown>
+        </li>
+      );
+  }
+
   return (
-    <li key={task.id} className="flex flex-col gap-3">
-      {reason && (
+    <li key={task.id} className="flex flex-col gap-4">
+      {(reason || (isLikelyJson && !planData.isJson)) && (
         <div className="overflow-hidden rounded-xl border border-gray-100 bg-gray-50/30">
           <button
             className="flex w-full items-center gap-2 px-3 py-2 text-[11px] font-bold text-gray-500 hover:bg-gray-100/50 transition-colors"
@@ -259,7 +288,7 @@ function PlanTaskView({ task, onImageClick, onFileClick }: { task: ThinkingTask;
                       onImageClick={onImageClick}
                       onFileClick={onFileClick}
                     >
-                      {reason}
+                      {reason || "正在规划任务路径..."}
                     </Markdown>
                 </div>
               </motion.div>
@@ -267,10 +296,48 @@ function PlanTaskView({ task, onImageClick, onFileClick }: { task: ThinkingTask;
           </AnimatePresence>
         </div>
       )}
-      <div className="bg-blue-50/30 rounded-xl p-4 border border-blue-100/50">
-        <Markdown className="text-gray-800 text-sm prose-compact" onImageClick={onImageClick} onFileClick={onFileClick}>
-            {markdown ?? ""}
-        </Markdown>
+
+      <div className="flex flex-col gap-3">
+        {planData.title && (
+            <h4 className="text-base font-bold text-gray-900 px-1 border-l-4 border-primary pl-3">
+                {planData.title}
+            </h4>
+        )}
+        
+        <div className="grid gap-3">
+            {planData.steps?.map((step: any, idx: number) => (
+                <div key={idx} className="group relative flex flex-col gap-2 rounded-xl border border-blue-100/50 bg-blue-50/10 p-4 transition-all hover:bg-blue-50/20 hover:shadow-sm">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-600">
+                                {idx + 1}
+                            </span>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-blue-400">
+                                {getStepName({ agentName: step.agent_name || step.agentName } as any)}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div className="flex flex-col gap-1">
+                        {step.title && <div className="text-sm font-bold text-gray-800">{step.title}</div>}
+                        {step.description && <div className="text-xs text-gray-500 leading-relaxed">{step.description}</div>}
+                    </div>
+
+                    {step.note && (
+                        <div className="mt-1 flex items-start gap-1.5 rounded-lg bg-white/50 p-2 text-[10px] text-gray-400 border border-gray-100/50">
+                            <span className="font-bold text-blue-300">NOTE:</span>
+                            <span>{step.note}</span>
+                        </div>
+                    )}
+                </div>
+            ))}
+            {isLikelyJson && planData.steps.length === 0 && !planData.title && (
+                <div className="flex items-center gap-2 px-4 py-8 text-gray-400 text-sm italic">
+                    <div className="h-2 w-2 rounded-full bg-blue-400 animate-pulse" />
+                    正在生成执行计划...
+                </div>
+            )}
+        </div>
       </div>
     </li>
   );
