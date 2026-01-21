@@ -1,34 +1,22 @@
 import logging
 import json
-import os
 import asyncio
-from datetime import datetime, timezone
-from typing import Annotated
+from datetime import timezone, datetime
 
-from openai import AsyncOpenAI
-from libs.graphiti_core.cross_encoder.openai_reranker_client import OpenAIRerankerClient
 from langchain_core.tools import tool
 from sqlalchemy import inspect, text, create_engine
 
-from libs.graphiti_core.llm_client.openai_generic_client import OpenAIGenericClient
 from libs.graphiti_core.nodes import EpisodeType
 from src.config.env import (
-    GRAPH_DB_URL,
-    GRAPH_DB_USER,
-    GRAPH_DB_PASSWORD,
-    BASIC_API_KEY,
-    BASIC_BASE_URL,
-    MYSQL_DATABASE, BASIC_MODEL, BASIC_EMBEDDING_MODEL,
+    MYSQL_DATABASE,
     MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD
 )
-# from src.tools.sql import engine # Removed hardcoded engine import
 from src.tools.decorators import log_io
 
 from src.utils.datetime_utils import get_cst_now
 
 logger = logging.getLogger(__name__)
 
-# ... (Graphiti import block remains same) ...
 
 @tool
 @log_io
@@ -43,9 +31,9 @@ async def ingest_database_metadata_tool(
     group_id: str = None,
 ):
     """
-    Ingest database metadata (tables, columns, relationships, sample data) into the Knowledge Graph using Graphiti.
-    This reads the schema from the provided SQL database and writes to Neo4j.
-    If connection details are not provided, it falls back to the default environment configuration.
+    使用 Graphiti 将数据库元数据（表、列、关系、样本数据）导入知识图谱。
+    它从提供的SQL数据库读取模式并写入Neo4j。
+    如果未提供连接详情，则会退回到默认环境配置。
     """
     from src.utils.graphiti_utils import get_graphiti_client
     
@@ -244,7 +232,7 @@ async def ingest_database_metadata_tool(
                 episode_body=episode['content'] if isinstance(episode['content'], str) else json.dumps(episode['content'], default=str),
                 source=episode['type'],
                 source_description=episode['description'],
-                reference_time=get_cst_now(),
+                reference_time=datetime.now(timezone.utc),
                 group_id=target_group_id
             )
             # Add delay to avoid rate limits

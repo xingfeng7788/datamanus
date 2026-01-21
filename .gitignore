@@ -19,3 +19,4 @@ agent_history.gif
 /logs/
 /tests/
 /shinho.env
+/local.env

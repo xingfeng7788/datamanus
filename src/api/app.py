@@ -826,7 +826,7 @@ async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends
                          if report_content:
                              full_history.append({"role": "assistant", "content": report_content})
                          
-                         asyncio.create_task(process_user_memory(user.id, full_history))
+                         asyncio.create_task(process_user_memory(user.id, user.username, full_history))
 
                      except Exception as e:
                          logger.error(f"Failed to save assistant message: {e}")
