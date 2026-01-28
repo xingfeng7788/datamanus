@@ -20,6 +20,7 @@ export default function HomePage() {
   const [isAuthChecking, setIsAuthChecking] = useState(true);
   const abortControllerRef = useRef<AbortController | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -38,7 +39,9 @@ export default function HomePage() {
   // Initial scroll to bottom on load (for history)
   useEffect(() => {
     if (!responding && messages.length > 0) {
-        messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+        if (mainRef.current) {
+            mainRef.current.scrollTop = mainRef.current.scrollHeight;
+        }
     }
   }, [conversationId]); // Trigger when conversation changes
 
@@ -85,7 +88,7 @@ export default function HomePage() {
           <AppHeader />
         </header>
         
-        <main className="flex-1 overflow-y-auto pt-20 pb-48 px-4 scroll-smooth">
+        <main ref={mainRef} className="flex-1 overflow-y-auto pt-20 pb-48 px-4 scroll-smooth">
           <div className="flex flex-col items-center">
             <MessageHistoryView
               className="w-full max-w-page"
