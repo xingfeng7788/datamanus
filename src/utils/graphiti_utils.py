@@ -1,5 +1,7 @@
 import logging
 import asyncio
+import traceback
+
 from openai import AsyncOpenAI
 from libs.graphiti_core.cross_encoder.openai_reranker_client import OpenAIRerankerClient
 from libs.graphiti_core.llm_client.openai_generic_client import OpenAIGenericClient
@@ -37,53 +39,58 @@ def get_graphiti_client(database_name: str = "neo4j"):
     if not GRAPH_DB_URL or not GRAPH_DB_USER or not GRAPH_DB_PASSWORD:
         logger.error("Graph DB credentials not configured.")
         return None
+    try:
+        # Configure Graphiti
+        llm_config = LLMConfig(
+            api_key=BASIC_API_KEY,
+            base_url=BASIC_BASE_URL,
+            model=BASIC_MODEL,
+        )
+        llm_client = OpenAIGenericClient(config=llm_config, max_tokens=8192)
 
-    # Configure Graphiti
-    llm_config = LLMConfig(
-        api_key=BASIC_API_KEY,
-        base_url=BASIC_BASE_URL,
-        model=BASIC_MODEL,
-    )
-    llm_client = OpenAIGenericClient(config=llm_config, max_tokens=8192)
+        # Initialize AsyncOpenAI client
+        openai_client = AsyncOpenAI(
+            api_key=BASIC_API_KEY,
+            base_url=BASIC_BASE_URL,
+            max_retries=10,
+        )
 
-    # Initialize AsyncOpenAI client
-    openai_client = AsyncOpenAI(
-        api_key=BASIC_API_KEY,
-        base_url=BASIC_BASE_URL,
-        max_retries=10,
-    )
+        embedding_llm_config = OpenAIEmbedderConfig(
+            api_key=BASIC_API_KEY,
+            base_url=BASIC_BASE_URL,
+            embedding_model=BASIC_EMBEDDING_MODEL
+        )
+        embedding_llm = OpenAIEmbedder(config=embedding_llm_config, client=openai_client)
 
-    embedding_llm_config = OpenAIEmbedderConfig(
-        api_key=BASIC_API_KEY,
-        base_url=BASIC_BASE_URL,
-        embedding_model=BASIC_EMBEDDING_MODEL
-    )
-    embedding_llm = OpenAIEmbedder(config=embedding_llm_config, client=openai_client)
-    
-    rerank_llm_config = LLMConfig(
-        api_key=BASIC_API_KEY,
-        base_url=BASIC_BASE_URL,
-        model=BASIC_RERRANK_MODEL or "gte_rerank",
-    )
-    rerank_client = OpenAIRerankerClient(
-        config=rerank_llm_config
-    )
-    
-    driver = Neo4jDriver(
-        uri=GRAPH_DB_URL,
-        user=GRAPH_DB_USER,
-        password=GRAPH_DB_PASSWORD,
-        database=database_name
-    )
-    
-    graphiti = Graphiti(
-        graph_driver=driver,
-        llm_client=llm_client, 
-        embedder=embedding_llm,
-        cross_encoder=rerank_client,
-    )
-    
-    return graphiti
+        rerank_llm_config = LLMConfig(
+            api_key=BASIC_API_KEY,
+            base_url=BASIC_BASE_URL,
+            model=BASIC_RERRANK_MODEL or "gte_rerank",
+        )
+        rerank_client = OpenAIRerankerClient(
+            config=rerank_llm_config
+        )
+
+        driver = Neo4jDriver(
+            uri=GRAPH_DB_URL,
+            user=GRAPH_DB_USER,
+            password=GRAPH_DB_PASSWORD,
+            database=database_name
+        )
+
+        graphiti = Graphiti(
+            graph_driver=driver,
+            llm_client=llm_client,
+            embedder=embedding_llm,
+            cross_encoder=rerank_client,
+        )
+
+        return graphiti
+    except Exception as e:
+        logger.error(f"Graphiti client initialization failed: {e}")
+        logger.error(traceback.format_exc())
+        return None
+
 
 def get_memory_graphiti_client():
     """

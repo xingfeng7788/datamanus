@@ -233,7 +233,7 @@ class Graphiti:
         )
 
         # Capture telemetry event
-        self._capture_initialization_telemetry()
+        # self._capture_initialization_telemetry()
 
     def _capture_initialization_telemetry(self):
         """Capture telemetry event for Graphiti initialization."""

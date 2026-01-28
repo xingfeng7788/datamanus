@@ -1,6 +1,7 @@
 import logging
 import json
 import asyncio
+import traceback
 from datetime import datetime, timezone
 from typing import List, Dict, Any
 from langchain_core.messages import HumanMessage
@@ -11,7 +12,11 @@ from src.agents.llm import basic_llm
 from src.utils.graphiti_utils import get_memory_graphiti_client
 from src.utils.datetime_utils import get_cst_now
 from libs.graphiti_core.nodes import EpisodeType
-from libs.graphiti_core.search.search_config_recipes import EDGE_HYBRID_SEARCH_RRF
+from libs.graphiti_core.search.search_config_recipes import (
+    EDGE_HYBRID_SEARCH_RRF,
+    COMBINED_HYBRID_SEARCH_RRF,
+    NODE_HYBRID_SEARCH_RRF
+)
 
 logger = logging.getLogger(__name__)
 
@@ -71,108 +76,235 @@ async def _refine_summary(user_name: str, old_summary: str, new_insight: str) ->
         return old_summary + "\n" + new_insight
 
 
-async def _update_sql_profile(user_id: int, user_name: str, text_history: str):
+async def _update_sql_profile(user_id: int, user_name: str, text_history: str) -> bool:
     """
     Generates profile from text and updates SQL database.
+
+    Returns:
+        bool: True if update succeeded, False otherwise
     """
+    db = None
     try:
         # 1. Profile User
+        logger.info(f"Generating profile for user {user_id}")
         profile = await _generate_user_profile(user_name, text_history)
+
+        if not profile or (not profile.get("tags") and not profile.get("summary")):
+            logger.warning(f"Empty profile generated for user {user_id}")
+            return False
 
         # 2. Update SQL Database
         db = SessionLocal()
         try:
             user = db.query(User).filter(User.id == user_id).first()
-            if user:
-                # Merge tags
-                current_tags = user.tags if user.tags else []
-                new_tags = profile.get("tags", [])
-                if not isinstance(current_tags, list): current_tags = []
+            if not user:
+                logger.error(f"User {user_id} not found in database")
+                return False
 
-                # Simple merge: unique tags
-                merged_tags = list(set(current_tags + new_tags))
+            # Merge tags
+            current_tags = user.tags if user.tags else []
+            new_tags = profile.get("tags", [])
+            if not isinstance(current_tags, list):
+                current_tags = []
 
-                user.tags = merged_tags
+            # Simple merge: unique tags
+            merged_tags = list(set(current_tags + new_tags))
 
-                old_summary = user.summary or ""
-                new_insight = profile.get("summary", "")
+            user.tags = merged_tags
 
-                # Refine summary with LLM if old exists
-                if old_summary and new_insight:
-                    final_summary = await _refine_summary(user_name, old_summary, new_insight)
-                else:
-                    final_summary = old_summary or new_insight
+            old_summary = user.summary or ""
+            new_insight = profile.get("summary", "")
 
-                user.summary = final_summary
-                db.commit()
-                logger.info(f"Updated user {user_id} profile: tags={len(merged_tags)}")
+            # Refine summary with LLM if old exists
+            if old_summary and new_insight:
+                final_summary = await _refine_summary(user_name, old_summary, new_insight)
+            else:
+                final_summary = old_summary or new_insight
+
+            user.summary = final_summary
+            db.commit()
+            logger.info(f"Updated user {user_id} profile: tags={len(merged_tags)}, "
+                       f"summary_length={len(final_summary)} chars")
+            return True
+
         except Exception as e:
-            logger.error(f"Failed to update user DB: {e}")
-            db.rollback()
+            logger.error(f"Failed to update user DB for user {user_id}: {e}")
+            if db:
+                db.rollback()
+            return False
         finally:
-            db.close()
+            if db:
+                db.close()
+
     except Exception as e:
-        logger.error(f"Profiling process failed: {e}")
+        logger.error(f"Profiling process failed for user {user_id}: {e}")
+        return False
 
 
-async def _ingest_graph_memory(user_id: int, user_name: str, text_history: str):
+async def _ingest_graph_memory(user_id: int, user_name: str, text_history: str) -> bool:
     """
     Ingests chat history into Graphiti.
+
+    Returns:
+        bool: True if ingestion succeeded, False otherwise
     """
+    graphiti = None
     try:
         graphiti = get_memory_graphiti_client()
-        if graphiti:
-            group_id = f"user_{user_id}"
-            await graphiti.add_episode(
-                name=f"{user_name}'s chat on {datetime.now(timezone.utc)}",
+        if not graphiti:
+            logger.error(f"Failed to get Graphiti client for user {user_id}")
+            return False
+
+        group_id = f"user_{user_id}"
+        now = datetime.now(timezone.utc)
+
+        logger.info(f"Ingesting episode for user {user_id}, group_id: {group_id}, "
+                   f"text_length: {len(text_history)} chars")
+
+        # 添加episode到图数据库
+        # 先尝试不更新社区（避免Pydantic验证错误）
+        try:
+            episode_result = await graphiti.add_episode(
+                name=f"{user_name}'s conversation at {now.strftime('%Y-%m-%d %H:%M:%S')}",
                 episode_body=text_history,
-                source=EpisodeType.text,
-                source_description=f"{user_name} Chat Session",
+                source=EpisodeType.message,
+                source_description=f"Chat session with {user_name}",
                 group_id=group_id,
-                reference_time=datetime.now(timezone.utc)
+                reference_time=now,
+                update_communities=False,  # 暂时禁用社区更新以避免Pydantic错误
+                custom_extraction_instructions=(
+                    f"Extract facts about {user_name}'s preferences, interests, personal details "
+                    "(name, job, location, hobbies), work context, technical skills, specific goals, "
+                    "and instructions they gave. Focus on information about the user, not general knowledge. "
+                    "Extract relationships between entities mentioned by the user."
+                )
             )
-            await graphiti.close()
-            logger.info(f"Ingested episode for user {user_id} into memory graph")
+
+            logger.info(f"Successfully ingested episode for user {user_id}, "
+                       f"episode_id: {episode_result.episode.uuid if episode_result and episode_result.episode else 'unknown'}, "
+                       f"extracted {len(episode_result.nodes) if episode_result else 0} nodes, "
+                       f"{len(episode_result.edges) if episode_result else 0} edges")
+
+        except Exception as ingest_error:
+            logger.error(f"Failed to ingest episode for user {user_id}: {ingest_error}")
+            raise
+
+        # 验证写入：尝试立即搜索刚写入的内容
+        try:
+            test_results = await graphiti.search_(
+                query=text_history[:100],  # 使用前100个字符作为测试查询
+                group_ids=[group_id],
+                config=EDGE_HYBRID_SEARCH_RRF
+            )
+            logger.info(f"Verification search returned {len(test_results.edges)} edges, "
+                       f"{len(test_results.nodes)} nodes")
+        except Exception as verify_error:
+            logger.warning(f"Verification search failed (this is OK for new data): {verify_error}")
+
+        return True
+
     except Exception as e:
-        logger.error(f"Graphiti ingestion failed: {e}")
+        logger.error(f"Graphiti ingestion failed for user {user_id}: {e}")
+        logger.error(traceback.format_exc())
+        return False
+    finally:
+        if graphiti:
+            try:
+                await graphiti.close()
+            except Exception as close_error:
+                logger.warning(f"Error closing Graphiti client: {close_error}")
 
 
-async def process_user_memory(user_id: int, user_name: str, chat_history: List[Dict[str, Any]]):
+async def process_user_memory(
+        user_id: int,
+        user_name: str,
+        chat_history: List[Dict[str, Any]],
+        min_message_length: int = 10
+) -> Dict[str, bool]:
     """
-    Analyzes chat history to update user profile (summary, tags) 
+    Analyzes chat history to update user profile (summary, tags)
     and ingests the episode into the memory graph.
     Optimized to run tasks in parallel.
+
+    Args:
+        user_id: 用户ID
+        user_name: 用户名
+        chat_history: 聊天历史列表
+        min_message_length: 最小消息长度，低于此长度的消息会被过滤
+
+    Returns:
+        Dict with success status: {"sql_profile": bool, "graph_memory": bool}
     """
-    logger.info(f"Starting memory processing for user {user_id}")
-    # 1. Prepare text for analysis
-    text_history = ""
+    logger.info(f"Starting memory processing for user {user_id} ({user_name}), "
+               f"chat_history length: {len(chat_history)} messages")
+
+    # 1. Prepare full text for Profile analysis with better formatting
+    full_text_history = ""
+    message_count = 0
+
     for msg in chat_history:
         role = msg.get("role", "unknown")
         content = msg.get("content", "")
+
+        # 处理不同格式的content
         if isinstance(content, list):
-            # Extract text parts
-            content_str = " ".join([item.get("text", "") for item in content if item.get("type") == "text"])
-            text_history += f"{role}: {content_str}\n"
+            # Extract text parts from structured content
+            text_parts = []
+            for item in content:
+                if isinstance(item, dict) and item.get("type") == "text":
+                    text_parts.append(item.get("text", ""))
+            content_str = " ".join(text_parts)
+        elif isinstance(content, str):
+            content_str = content
         else:
-            text_history += f"{role}: {content}\n"
+            logger.warning(f"Unexpected content type: {type(content)}, skipping")
+            continue
 
-    if not text_history.strip():
-        logger.warning("Empty chat history, skipping memory processing")
-        return
+        # 过滤太短的消息
+        if len(content_str.strip()) < min_message_length:
+            continue
 
-    # 2. Run independent tasks in parallel
-    await asyncio.gather(
-        _update_sql_profile(user_id, user_name, text_history),
-        _ingest_graph_memory(user_id, user_name, text_history)
+        # 格式化消息
+        full_text_history += f"{role.upper()}: {content_str.strip()}\n\n"
+        message_count += 1
+
+    if not full_text_history.strip():
+        logger.warning(f"Empty chat history after processing for user {user_id}, skipping memory processing")
+        return {"sql_profile": False, "graph_memory": False}
+
+    logger.info(f"Processed {message_count} valid messages, total text length: {len(full_text_history)} chars")
+
+    # 2. Run independent tasks in parallel with error handling
+    results = await asyncio.gather(
+        _update_sql_profile(user_id, user_name, full_text_history),
+        _ingest_graph_memory(user_id, user_name, full_text_history),
+        return_exceptions=True  # 不让一个任务的失败影响另一个
     )
+
+    # 3. Check results
+    sql_success = results[0] is not False and not isinstance(results[0], Exception)
+    graph_success = results[1] is True
+
+    if isinstance(results[0], Exception):
+        logger.error(f"SQL profile update failed: {results[0]}")
+    if isinstance(results[1], Exception):
+        logger.error(f"Graph memory ingestion failed: {results[1]}")
+
+    logger.info(f"Memory processing completed for user {user_id}: "
+               f"SQL profile={'success' if sql_success else 'failed'}, "
+               f"Graph memory={'success' if graph_success else 'failed'}")
+
+    return {"sql_profile": sql_success, "graph_memory": graph_success}
 
 
 async def retrieve_user_memories(
         user_id: int,
         query: str,
-        max_results: int = 10,
-        decay_rate: float = 0.9,
-        decay_period_days: int = 30
+        max_results: int = 20,
+        decay_rate: float = 0.95,
+        decay_period_days: int = 30,
+        enable_decay: bool = True,
+        search_all_groups: bool = False
 ) -> str:
     """
     检索用户相关记忆,应用时间衰减算法。
@@ -180,13 +312,16 @@ async def retrieve_user_memories(
     Args:
         user_id: 用户ID
         query: 查询字符串
-        max_results: 返回的最大记忆数量
-        decay_rate: 衰减率(每个周期保留的比例)
+        max_results: 返回的最大记忆数量 (默认20)
+        decay_rate: 衰减率(每个周期保留的比例, 默认0.95更温和)
         decay_period_days: 衰减周期(天)
+        enable_decay: 是否启用时间衰减 (默认True)
+        search_all_groups: 是否搜索所有group_id (默认False)
 
     Returns:
         格式化的记忆文本
     """
+    graphiti = None
     try:
         graphiti = get_memory_graphiti_client()
         if not graphiti:
@@ -194,33 +329,79 @@ async def retrieve_user_memories(
             return ""
 
         group_id = f"user_{user_id}"
+        group_ids = None if search_all_groups else [group_id]
 
-        # 执行混合搜索
+        logger.info(f"Searching memories for user {user_id}, query: '{query}', group_ids: {group_ids}")
+
+        # 策略1: 使用组合混合搜索 (edges + nodes + episodes)
         results = await graphiti.search_(
             query,
-            group_ids=[group_id],
-            config=EDGE_HYBRID_SEARCH_RRF
+            group_ids=group_ids,
+            config=COMBINED_HYBRID_SEARCH_RRF
         )
 
+        logger.info(f"Search results - edges: {len(results.edges)}, nodes: {len(results.nodes)}, "
+                   f"episodes: {len(results.episodes) if results.episodes else 0}")
+
+        # 如果没有找到edges，尝试回退策略
         if not results.edges:
-            logger.info(f"No memories found for user {user_id}, query: {query}")
+            logger.warning(f"No edges found with COMBINED search, trying EDGE_HYBRID_SEARCH_RRF")
+            results = await graphiti.search_(
+                query,
+                group_ids=group_ids,
+                config=EDGE_HYBRID_SEARCH_RRF
+            )
+            logger.info(f"Fallback search results - edges: {len(results.edges)}")
+
+        # 如果还是没有结果，尝试搜索nodes
+        if not results.edges and not results.nodes:
+            logger.warning(f"No edges found, trying NODE_HYBRID_SEARCH_RRF")
+            results = await graphiti.search_(
+                query,
+                group_ids=group_ids,
+                config=NODE_HYBRID_SEARCH_RRF
+            )
+            logger.info(f"Node search results - nodes: {len(results.nodes)}")
+
+        # 处理edges
+        memory_items = []
+        if results.edges:
+            if enable_decay and results.edge_reranker_scores:
+                # 应用记忆衰减并重排序
+                scored_edges = _apply_memory_decay(
+                    results.edges,
+                    results.edge_reranker_scores,
+                    decay_rate,
+                    decay_period_days
+                )
+                logger.info(f"Applied decay to {len(scored_edges)} edges, "
+                           f"top score: {scored_edges[0][1]:.4f} if scored_edges else 'N/A'")
+            else:
+                # 不使用衰减，直接使用原始分数
+                scored_edges = list(zip(results.edges, results.edge_reranker_scores or [1.0] * len(results.edges)))
+                scored_edges.sort(key=lambda x: x[1], reverse=True)
+
+            # 选择 top N 记忆
+            top_edges = scored_edges[:max_results]
+            memory_items.extend([f"- {edge.fact}" for edge, score in top_edges])
+            logger.info(f"Selected {len(top_edges)} top edges")
+
+        # 处理nodes (如果edges不足)
+        if len(memory_items) < max_results and results.nodes:
+            remaining = max_results - len(memory_items)
+            for node in results.nodes[:remaining]:
+                if hasattr(node, 'summary') and node.summary:
+                    memory_items.append(f"- {node.name}: {node.summary}")
+                else:
+                    memory_items.append(f"- {node.name}")
+            logger.info(f"Added {min(remaining, len(results.nodes))} nodes to results")
+
+        if not memory_items:
+            logger.warning(f"No memories found for user {user_id}, query: '{query}'")
             return ""
 
-        # 应用记忆衰减并重排序
-        scored_edges = _apply_memory_decay(
-            results.edges,
-            results.edge_reranker_scores,
-            decay_rate,
-            decay_period_days
-        )
-
-        # 选择 top N 记忆
-        top_edges = scored_edges[:max_results]
-
-        # 格式化输出
-        memory_text = "\n".join([f"- {edge.fact}" for edge, _ in top_edges])
-
-        logger.info(f"Retrieved {len(top_edges)} memories for user {user_id}")
+        memory_text = "\n".join(memory_items)
+        logger.info(f"Retrieved {len(memory_items)} total memories for user {user_id}")
         return memory_text
 
     except Exception as e:
