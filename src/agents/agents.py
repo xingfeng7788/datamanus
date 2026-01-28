@@ -44,7 +44,7 @@ browser_agent = create_react_agent(
 
 data_analyst_agent = create_react_agent(
     get_llm_by_type(AGENT_LLM_MAP["data_analyst"]),
-    tools=[execute_sql_tool, list_tables_tool, get_schema_tool, list_databases_tool, create_plot_tool, retrieve_knowledge_tool, inspect_file, python_repl_tool],
+    tools=[execute_sql_tool, list_tables_tool, get_schema_tool, list_databases_tool, create_plot_tool, retrieve_knowledge_tool, inspect_file],
     prompt=lambda state: apply_prompt_template("data_analyst", state),
 )
 

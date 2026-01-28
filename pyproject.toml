@@ -73,6 +73,8 @@ dependencies = [
     "pydub>=0.25.1",
     "websockets>=15.0.1",
     "yacs==0.1.8",
+    "statsmodels>=0.14.6",
+    "pmdarima>=2.1.1",
 ]
 
 [project.optional-dependencies]
