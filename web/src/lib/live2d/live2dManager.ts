@@ -33,6 +33,10 @@ export class Live2dManager {
       return this._lipFactor;
     }
 
+    public getAudioQueueLength(): number {
+      return this._ttsQueue.length;
+    }
+
     public pushAudioQueue(audioData: ArrayBuffer): void {
       this._ttsQueue.push(audioData);
     }

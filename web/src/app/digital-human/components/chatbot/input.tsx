@@ -206,22 +206,32 @@ export const ChatVadInput = memo(() => {
             console.error(e);
         }
     }
+    const chattingRef = useRef(chatting);
+
+    useEffect(() => {
+        chattingRef.current = chatting;
+    }, [chatting]);
+
     const vad = useMicVAD({
         baseAssetPath: getSrcPath("vad/"),
         onnxWASMBasePath: getSrcPath("vad/"),
         // model: "v5",
         onSpeechStart: () => {
-            if (chatting) return;
+            // 使用 ref 确保获取最新的 chatting 状态
+            if (chattingRef.current) return;
             abort();
             startAudioTimer();
         },
         onFrameProcessed: (audio, frame) => {
+            // 如果正在聊天，不处理音频帧，避免误判
+            if (chattingRef.current) return;
             // frame 转 dataUnit8Array
             const dataUnit8Array = convertFloat32ToAnalyseData(frame);
             waveData.current = dataUnit8Array;
         },
         onSpeechEnd: (audio) => {
-            if (chatting) return;
+            // 使用 ref 确保获取最新的 chatting 状态
+            if (chattingRef.current) return;
             if (stopAudioTimer()) {
                 handleSpeechEnd(audio);
             }
@@ -230,9 +240,14 @@ export const ChatVadInput = memo(() => {
 
     useEffect(() => {
         if (chatting) {
+            // AI 正在说话时，立即暂停 VAD
             vad.pause();
         } else {
-            vad.start();
+            // AI 说完后，延迟 500ms 再启动 VAD，避免捕获到残留声音
+            const timer = setTimeout(() => {
+                vad.start();
+            }, 500);
+            return () => clearTimeout(timer);
         }
     }, [chatting, vad])
 

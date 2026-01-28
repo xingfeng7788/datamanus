@@ -293,7 +293,20 @@ export function useChatWithAgent() {
                     if (postProcess) {
                         postProcess(conversationId.current, messageId.current, agentThink, agentResponse);
                     }
-                    setChatting(false);
+                    // 延迟设置 chatting 为 false，等待音频播放完成
+                    const checkAudioComplete = () => {
+                        const live2dManager = Live2dManager.getInstance();
+                        // 检查是否还在播放或队列中还有音频
+                        if (live2dManager.isAudioPlaying() || live2dManager.getAudioQueueLength() > 0) {
+                            // 继续等待
+                            setTimeout(checkAudioComplete, 100);
+                        } else {
+                            // 音频播放完成，设置 chatting 为 false
+                            setChatting(false);
+                        }
+                    };
+                    // 延迟 200ms 开始检查，给音频数据一些处理时间
+                    setTimeout(checkAudioComplete, 200);
                     break;
                 default:
                     break;
