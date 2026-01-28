@@ -123,64 +123,68 @@ export default function AdminDashboard() {
         animate="show"
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
       >
-        <motion.div variants={item} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-lg hover:shadow-indigo-500/5 transition-all group">
+        <motion.div variants={item} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-lg hover:shadow-2xl hover:shadow-indigo-500/10 transition-all group relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 to-blue-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
             <div className="flex items-center justify-between mb-4">
-                <div className="h-12 w-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-indigo-50 to-indigo-100 text-indigo-600 flex items-center justify-center group-hover:scale-110 transition-transform shadow-inner">
                     <Users className="h-6 w-6" />
                 </div>
-                <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full flex items-center gap-1">
+                <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full flex items-center gap-1 ring-1 ring-emerald-100">
                     <ArrowUp className="h-3 w-3" /> Active
                 </span>
             </div>
-            <div className="text-3xl font-bold text-slate-900 mb-1">{stats.userCount}</div>
+            <div className="text-3xl font-bold text-slate-900 mb-1 group-hover:text-indigo-600 transition-colors">{stats.userCount}</div>
             <div className="text-sm text-slate-500 font-medium">注册用户</div>
         </motion.div>
 
-        <motion.div variants={item} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-lg hover:shadow-blue-500/5 transition-all group">
+        <motion.div variants={item} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-lg hover:shadow-2xl hover:shadow-blue-500/10 transition-all group relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-cyan-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
             <div className="flex items-center justify-between mb-4">
-                <div className="h-12 w-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform shadow-inner">
                     <Database className="h-6 w-6" />
                 </div>
-                <span className="text-xs font-bold text-slate-400 bg-slate-50 px-2 py-1 rounded-full">Total</span>
+                <span className="text-xs font-bold text-slate-400 bg-slate-50 px-2.5 py-1 rounded-full ring-1 ring-slate-100">Total</span>
             </div>
-            <div className="text-3xl font-bold text-slate-900 mb-1">{stats.dbCount}</div>
+            <div className="text-3xl font-bold text-slate-900 mb-1 group-hover:text-blue-600 transition-colors">{stats.dbCount}</div>
             <div className="text-sm text-slate-500 font-medium">数据库连接</div>
         </motion.div>
 
-        <motion.div variants={item} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-lg hover:shadow-purple-500/5 transition-all group">
+        <motion.div variants={item} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-lg hover:shadow-2xl hover:shadow-purple-500/10 transition-all group relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-500 to-pink-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
             <div className="flex items-center justify-between mb-4">
-                <div className="h-12 w-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-purple-50 to-purple-100 text-purple-600 flex items-center justify-center group-hover:scale-110 transition-transform shadow-inner">
                     <Network className="h-6 w-6" />
                 </div>
-                 <span className="text-xs font-bold text-purple-600 bg-purple-50 px-2 py-1 rounded-full flex items-center gap-1">
+                 <span className="text-xs font-bold text-purple-600 bg-purple-50 px-2.5 py-1 rounded-full flex items-center gap-1 ring-1 ring-purple-100">
                     KG
                 </span>
             </div>
-            <div className="text-3xl font-bold text-slate-900 mb-1">{stats.kgCount}</div>
+            <div className="text-3xl font-bold text-slate-900 mb-1 group-hover:text-purple-600 transition-colors">{stats.kgCount}</div>
             <div className="text-sm text-slate-500 font-medium">知识图谱构建</div>
         </motion.div>
 
-        <motion.div variants={item} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-lg hover:shadow-orange-500/5 transition-all group">
+        <motion.div variants={item} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-lg hover:shadow-2xl hover:shadow-orange-500/10 transition-all group relative overflow-hidden">
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-orange-500 to-amber-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
             <div className="flex items-center justify-between mb-4">
-                <div className="h-12 w-12 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-orange-50 to-orange-100 text-orange-600 flex items-center justify-center group-hover:scale-110 transition-transform shadow-inner">
                     <FileBox className="h-6 w-6" />
                 </div>
-                 <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-full font-mono">
+                 <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full font-mono ring-1 ring-slate-200">
                     {formatBytes(stats.assetSize)}
                 </span>
             </div>
-            <div className="text-3xl font-bold text-slate-900 mb-1">{stats.assetCount}</div>
+            <div className="text-3xl font-bold text-slate-900 mb-1 group-hover:text-orange-600 transition-colors">{stats.assetCount}</div>
             <div className="text-sm text-slate-500 font-medium">静态资源文件</div>
         </motion.div>
       </motion.div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Chart Section */}
-        <motion.div 
+        <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="lg:col-span-2 bg-white p-8 rounded-2xl border border-slate-100 shadow-sm"
+            className="lg:col-span-2 bg-white p-8 rounded-2xl border border-slate-100 shadow-lg hover:shadow-xl transition-shadow"
         >
             <div className="flex items-center justify-between mb-6">
                 <div>
@@ -226,11 +230,11 @@ export default function AdminDashboard() {
         </motion.div>
 
         {/* Recent Activity */}
-        <motion.div 
+        <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="bg-white p-8 rounded-2xl border border-slate-100 shadow-sm flex flex-col"
+            className="bg-white p-8 rounded-2xl border border-slate-100 shadow-lg hover:shadow-xl transition-shadow flex flex-col"
         >
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2 mb-6">
                 <Clock className="h-5 w-5 text-indigo-500" />

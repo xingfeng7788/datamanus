@@ -75,15 +75,20 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6 max-w-4xl">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold text-slate-900">系统设置</h1>
-        <p className="text-sm text-slate-500">配置系统的全局行为</p>
+        <h1 className="text-3xl font-bold text-slate-900 tracking-tight">系统设置</h1>
+        <p className="text-sm text-slate-500 flex items-center gap-2">
+          <span className="inline-block w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+          配置系统的全局行为
+        </p>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-         <div className="p-6 border-b border-slate-100 bg-slate-50/50">
+      <div className="bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden hover:shadow-xl transition-shadow">
+         <div className="p-6 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-blue-50/30">
              <div className="flex items-center gap-2 text-slate-800 font-bold">
-                 <Settings className="h-5 w-5 text-indigo-500" />
-                 全局配置
+                 <div className="p-2 bg-white rounded-lg shadow-sm ring-1 ring-slate-100">
+                   <Settings className="h-5 w-5 text-indigo-500" />
+                 </div>
+                 <span>全局配置</span>
              </div>
          </div>
          
