@@ -17,8 +17,10 @@ function FreedomChatBot() {
     if (chatMode === CHAT_MODE.IMMSERSIVE) {
         return (
             <div className="flex flex-col h-[calc(100vh-64px)] w-full relative">
-                <div className="flex-1 overflow-hidden flex flex-col items-center">
-                    <ChatRecord />
+                <div className="flex-1 overflow-hidden flex flex-row justify-end">
+                    <div className="w-full md:w-2/3 lg:w-2/5 flex flex-col">
+                        <ChatRecord />
+                    </div>
                 </div>
                 <div className="w-full flex justify-center py-3 md:py-4 px-4 z-0 bg-white/80 backdrop-blur-sm border-t border-gray-200/50">
                     <div className="w-full max-w-2xl flex justify-center">
