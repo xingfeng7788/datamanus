@@ -70,33 +70,33 @@ export const ChatRecord = () => {
         clearChatRecord();
     }, []);
     return (
-        <div className='flex-1 min-h-0 flex flex-col w-full max-w-5xl mx-auto space-y-6 p-4 md:p-6 overflow-y-auto no-scrollbar z-10' ref={chatbotRef}>
+        <div className='flex-1 min-h-0 flex flex-col w-full max-w-3xl mx-auto space-y-4 p-3 md:p-4 overflow-y-auto no-scrollbar z-10' ref={chatbotRef}>
             {
                 chatRecord.map((message: ChatMessage, index: number) => (
                     <div key={index} className="w-full">
                         <div className={clsx(
-                            "flex gap-3 items-start",
+                            "flex gap-2.5 items-start",
                             message.role == CHAT_ROLE.HUMAN ? "flex-row-reverse" : "flex-row"
                         )}>
                             <div className={clsx(
-                                "flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center shadow-lg transition-all duration-300 hover:scale-110",
+                                "flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center shadow-md transition-all duration-300 hover:scale-110",
                                 message.role == CHAT_ROLE.HUMAN
                                     ? "bg-gradient-to-br from-blue-400 to-blue-600 text-white shadow-blue-500/30"
                                     : "bg-gradient-to-br from-yellow-400 to-orange-500 text-white shadow-yellow-500/30"
                             )}>
-                                {message.role == CHAT_ROLE.HUMAN ? <User className='size-6' /> : <Sun className='size-6' />}
+                                {message.role == CHAT_ROLE.HUMAN ? <User className='size-5' /> : <Sun className='size-5' />}
                             </div>
                             <Card className={clsx(
-                                "border border-gray-200 shadow-xl transition-all duration-300 hover:shadow-2xl hover:scale-[1.01]",
+                                "border border-gray-200 shadow-md transition-all duration-300 hover:shadow-lg",
                                 message.role == CHAT_ROLE.HUMAN
                                     ? "bg-gradient-to-br from-blue-50 to-blue-100"
                                     : "bg-white",
                                 (message.role == CHAT_ROLE.AI && message.workflow && message.workflow.steps.length > 0 && isWorkflowComplex(message.workflow))
-                                    ? "max-w-4xl w-full"
-                                    : "max-w-[85%] md:max-w-lg"
+                                    ? "max-w-2xl w-full"
+                                    : "max-w-[80%] md:max-w-md"
                                 )}
                             >
-                                <CardBody className='p-4 md:p-5 flex flex-col gap-3'>
+                                <CardBody className='p-3 md:p-4 flex flex-col gap-2.5'>
                                     {/* Workflow 展示 */}
                                     {message.role == CHAT_ROLE.AI && message.workflow && message.workflow.steps.length > 0 && isWorkflowComplex(message.workflow) && (
                                         <div className="mb-2">

@@ -104,30 +104,30 @@ export const ChatInput = memo(({
 
     return (
         <div className='flex flex-col w-full items-center z-10 gap-2'>
-            <div className='flex w-full items-center z-10 bg-white rounded-2xl px-4 py-3 border border-gray-200 shadow-lg gap-2 transition-all hover:shadow-xl focus-within:shadow-2xl'>
+            <div className='flex w-full items-center z-10 bg-white rounded-xl px-3 py-2.5 border border-gray-200 shadow-md gap-2 transition-all hover:shadow-lg focus-within:shadow-xl'>
                 <button
                     type="button"
                     disabled={!enableASR}
                     aria-label="toggle microphone"
                     className={clsx(
-                        "focus:outline-none p-2 rounded-xl transition-all",
+                        "focus:outline-none p-1.5 rounded-lg transition-all",
                         startMicRecord ? "text-red-500 bg-red-100 animate-pulse" : enableASR ? "text-gray-600 hover:text-blue-500 hover:bg-blue-50" : "text-gray-300 cursor-not-allowed"
                     )}
                     onClick={startMicRecord ? handleStopRecord : handleStartRecord}
                 >
                     {startMicRecord ? (
-                        <StopCircle className='w-6 h-6' />
+                        <StopCircle className='w-5 h-5' />
                     ) : (
                         startAsrConvert ? (
-                            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-900"></div>
+                            <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-gray-900"></div>
                         ) : (
-                            <Mic className='w-6 h-6' />
+                            <Mic className='w-5 h-5' />
                         )
                     )}
                 </button>
 
                 <input
-                    className='flex-1 bg-transparent border-none outline-none text-gray-800 placeholder-gray-400'
+                    className='flex-1 bg-transparent border-none outline-none text-gray-800 placeholder-gray-400 text-sm'
                     type='text'
                     placeholder={startMicRecord ? "Listening..." : "Type a message..."}
                     value={message}
@@ -142,16 +142,16 @@ export const ChatInput = memo(({
                         onClick={abort}
                         className="focus:outline-none text-gray-500 hover:text-red-500 p-1"
                     >
-                        <StopCircle className='w-6 h-6' />
+                        <StopCircle className='w-5 h-5' />
                     </button>
                 ) : null}
 
-                <button 
-                    className='text-blue-500 hover:text-blue-600 p-1 disabled:opacity-50' 
+                <button
+                    className='text-blue-500 hover:text-blue-600 p-1 disabled:opacity-50'
                     onClick={onSendClick}
                     disabled={!message.trim()}
                 >
-                    <Send className='w-6 h-6' />
+                    <Send className='w-5 h-5' />
                 </button>
             </div>
         </div>
