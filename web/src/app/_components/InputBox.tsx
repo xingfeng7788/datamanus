@@ -189,13 +189,13 @@ export function InputBox({
           
           <motion.button
             type="button"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
             className={cn(
-              "flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-all duration-200 border",
+              "flex h-8 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-all duration-300 border",
               deepThinkingMode
-                ? "border-blue-200 bg-blue-50 text-blue-600 shadow-sm"
-                : "border-transparent bg-transparent text-gray-500 hover:bg-gray-100 hover:text-gray-700",
+                ? "border-blue-300/50 bg-gradient-to-r from-blue-50 to-blue-100 text-blue-700 shadow-md shadow-blue-200/50"
+                : "border-transparent bg-transparent text-gray-500 hover:bg-gradient-to-r hover:from-gray-50 hover:to-gray-100 hover:text-gray-700 hover:shadow-sm",
             )}
             onClick={() => {
               setDeepThinkMode(!deepThinkingMode);
@@ -207,13 +207,13 @@ export function InputBox({
 
           <motion.button
             type="button"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
             className={cn(
-              "flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-all duration-200 border",
+              "flex h-8 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-all duration-300 border",
               searchBeforePlanning
-                ? "border-blue-200 bg-blue-50 text-blue-600 shadow-sm"
-                : "border-transparent bg-transparent text-gray-500 hover:bg-gray-100 hover:text-gray-700",
+                ? "border-emerald-300/50 bg-gradient-to-r from-emerald-50 to-emerald-100 text-emerald-700 shadow-md shadow-emerald-200/50"
+                : "border-transparent bg-transparent text-gray-500 hover:bg-gradient-to-r hover:from-gray-50 hover:to-gray-100 hover:text-gray-700 hover:shadow-sm",
             )}
             onClick={() => {
               setSearchBeforePlanning(!searchBeforePlanning);
@@ -229,12 +229,12 @@ export function InputBox({
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           className={cn(
-            "flex h-9 w-9 items-center justify-center rounded-full transition-all duration-200 shadow-sm",
-            responding 
-                ? "bg-gray-100 text-gray-600 hover:bg-gray-200" 
+            "flex h-10 w-10 items-center justify-center rounded-full transition-all duration-300 shadow-lg",
+            responding
+                ? "bg-gradient-to-br from-gray-100 to-gray-200 text-gray-600 hover:from-gray-200 hover:to-gray-300 shadow-gray-200/50"
                 : (message.trim() || files.length > 0)
-                    ? "bg-primary text-white shadow-md hover:bg-blue-700 hover:shadow-lg"
-                    : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                    ? "bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 text-white shadow-blue-500/40 hover:shadow-blue-500/60 hover:from-blue-600 hover:via-blue-700 hover:to-blue-800"
+                    : "bg-gradient-to-br from-gray-200 to-gray-300 text-gray-400 cursor-not-allowed shadow-gray-200/30"
           )}
           title={responding ? "停止生成" : "发送"}
           onClick={handleSendMessage}

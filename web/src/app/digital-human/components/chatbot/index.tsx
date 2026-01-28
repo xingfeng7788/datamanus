@@ -20,7 +20,7 @@ function FreedomChatBot() {
                 <div className="flex-1 overflow-hidden flex flex-col items-center">
                     <ChatRecord />
                 </div>
-                <div className="w-full flex justify-center py-4 md:py-6 px-4 z-0">
+                <div className="w-full flex justify-center py-4 md:py-6 px-4 z-0 bg-white border-t border-gray-200">
                     <div className="w-full max-w-4xl flex justify-center">
                         {infer_type == IFER_TYPE.NORMAL ? <ChatVadInput/> : <ChatStreamInput />}
                     </div>
@@ -37,11 +37,11 @@ function FreedomChatBot() {
             </div>
 
             {/* Right side: Chat interface */}
-            <div className="w-full lg:w-1/2 h-full flex flex-col bg-white/20 backdrop-blur-sm border-l border-white/20 shadow-2xl z-0">
+            <div className="w-full lg:w-1/2 h-full flex flex-col bg-white border-l border-gray-200 shadow-2xl z-0">
                 <div className="flex-1 overflow-hidden flex flex-col">
                     <ChatRecord />
                 </div>
-                <div className="w-full flex justify-center py-4 px-4 bg-white/40 border-t border-white/10">
+                <div className="w-full flex justify-center py-4 px-4 bg-gray-50 border-t border-gray-200">
                     <div className="w-full max-w-2xl flex justify-center">
                         <ChatInput />
                     </div>

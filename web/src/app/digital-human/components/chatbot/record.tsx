@@ -79,16 +79,20 @@ export const ChatRecord = () => {
                             message.role == CHAT_ROLE.HUMAN ? "flex-row-reverse" : "flex-row"
                         )}>
                             <div className={clsx(
-                                "flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center shadow-md",
-                                message.role == CHAT_ROLE.HUMAN ? "bg-blue-100 text-blue-600" : "bg-yellow-100 text-yellow-600"
+                                "flex-shrink-0 w-11 h-11 rounded-full flex items-center justify-center shadow-lg transition-all duration-300 hover:scale-110",
+                                message.role == CHAT_ROLE.HUMAN
+                                    ? "bg-gradient-to-br from-blue-400 to-blue-600 text-white shadow-blue-500/30"
+                                    : "bg-gradient-to-br from-yellow-400 to-orange-500 text-white shadow-yellow-500/30"
                             )}>
                                 {message.role == CHAT_ROLE.HUMAN ? <User className='size-6' /> : <Sun className='size-6' />}
                             </div>
                             <Card className={clsx(
-                                "backdrop-blur-sm border-white/20 shadow-lg",
-                                message.role == CHAT_ROLE.HUMAN ? "bg-blue-50/70" : "bg-white/70",
-                                (message.role == CHAT_ROLE.AI && message.workflow && message.workflow.steps.length > 0 && isWorkflowComplex(message.workflow)) 
-                                    ? "max-w-4xl w-full" 
+                                "border border-gray-200 shadow-xl transition-all duration-300 hover:shadow-2xl hover:scale-[1.01]",
+                                message.role == CHAT_ROLE.HUMAN
+                                    ? "bg-gradient-to-br from-blue-50 to-blue-100"
+                                    : "bg-white",
+                                (message.role == CHAT_ROLE.AI && message.workflow && message.workflow.steps.length > 0 && isWorkflowComplex(message.workflow))
+                                    ? "max-w-4xl w-full"
                                     : "max-w-[85%] md:max-w-lg"
                                 )}
                             >

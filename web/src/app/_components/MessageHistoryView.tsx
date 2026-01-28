@@ -68,15 +68,15 @@ export function MessageHistoryView({
           );
         })}
         {loading && (
-            <motion.div 
+            <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="flex items-center gap-2 text-gray-400 text-sm ml-4"
+                className="flex items-center gap-3 text-gray-400 text-sm ml-4"
             >
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white shadow-sm border border-gray-100">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-white to-gray-50 shadow-lg border border-gray-100/50 backdrop-blur-sm">
                     <Atom className="h-5 w-5 animate-spin text-primary" />
                 </div>
-                <span>DataManus 正在思考...</span>
+                <span className="font-medium bg-gradient-to-r from-gray-600 to-gray-400 bg-clip-text text-transparent">DataManus 正在思考...</span>
             </motion.div>
         )}
       </div>
@@ -332,7 +332,7 @@ function MessageView({
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
+        transition={{ duration: 0.3, ease: "easeOut" }}
         className={cn("flex w-full group", message.role === "user" ? "justify-end" : "justify-start")}
       >
         <div className={cn("flex max-w-[85%] flex-col gap-2", message.role === "user" ? "items-end" : "items-start")}>
@@ -340,22 +340,28 @@ function MessageView({
              <div className="flex flex-wrap gap-2 mb-1">
                  {displayFiles.map((file, i) => (
                     file.type === "image" ? (
-                         <img 
-                            key={i} 
-                            src={file.url} 
-                            alt="Uploaded" 
-                            className="max-h-[200px] max-w-[300px] cursor-zoom-in rounded-xl border border-gray-200/50 object-cover hover:shadow-md transition-all" 
+                         <motion.img
+                            key={i}
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ duration: 0.3, delay: i * 0.05 }}
+                            src={file.url}
+                            alt="Uploaded"
+                            className="max-h-[200px] max-w-[300px] cursor-zoom-in rounded-xl border border-gray-200/50 object-cover hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
                             onClick={() => onImageClick?.(file.url)}
                          />
                     ) : (
-                        <div 
+                        <motion.div
                             key={i}
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ duration: 0.3, delay: i * 0.05 }}
                             onClick={() => onFileClick?.(file.url, file.name || "File")}
-                            className="flex items-center gap-2 px-3 py-2 bg-gray-100 rounded-xl border border-gray-200 hover:bg-gray-200 transition-colors cursor-pointer group/file"
+                            className="flex items-center gap-2 px-3 py-2 bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl border border-gray-200/70 hover:from-gray-100 hover:to-gray-200 hover:shadow-md transition-all duration-300 cursor-pointer group/file"
                         >
                             <FileText className="w-5 h-5 text-gray-500 group-hover/file:text-primary transition-colors" />
                             <span className="text-sm text-gray-700 truncate max-w-[200px]">{file.name || "File"}</span>
-                        </div>
+                        </motion.div>
                     )
                  ))}
              </div>
@@ -363,10 +369,10 @@ function MessageView({
         
           <div
             className={cn(
-              "relative rounded-2xl px-5 py-3.5 shadow-sm text-base",
-              message.role === "user" 
-                ? "bg-primary text-white rounded-br-sm" 
-                : "bg-white text-gray-800 rounded-bl-sm border border-gray-100",
+              "relative rounded-2xl px-5 py-3.5 text-base transition-all duration-300",
+              message.role === "user"
+                ? "bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 text-white rounded-br-sm shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/40"
+                : "bg-white/90 backdrop-blur-md text-gray-800 rounded-bl-sm border border-gray-200/50 shadow-lg hover:shadow-xl hover:border-gray-300/50",
             )}
           >
             <CustomMarkdown

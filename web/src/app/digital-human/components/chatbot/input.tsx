@@ -104,7 +104,7 @@ export const ChatInput = memo(({
 
     return (
         <div className='flex flex-col w-full items-center z-10 gap-2'>
-            <div className='flex w-full items-center z-10 bg-white/60 backdrop-blur-md rounded-2xl px-4 py-3 border border-white/20 shadow-xl gap-2 transition-all hover:bg-white/70 focus-within:bg-white/80 focus-within:shadow-2xl'>
+            <div className='flex w-full items-center z-10 bg-white rounded-2xl px-4 py-3 border border-gray-200 shadow-lg gap-2 transition-all hover:shadow-xl focus-within:shadow-2xl'>
                 <button
                     type="button"
                     disabled={!enableASR}
@@ -289,9 +289,9 @@ export const ChatVadInput = memo(() => {
         <div className='flex flex-col h-10 w-1/2 md:w-1/3 items-center relative'>
             {chatting && (
                 <div className="absolute inset-0 z-20 flex items-center justify-center">
-                     <button 
+                     <button
                         onClick={abort}
-                        className="flex items-center gap-2 px-4 py-1.5 bg-red-500/80 hover:bg-red-600 hover:scale-105 text-white rounded-full transition-all shadow-md backdrop-blur-sm"
+                        className="flex items-center gap-2 px-4 py-1.5 bg-red-500 hover:bg-red-600 hover:scale-105 text-white rounded-full transition-all shadow-md"
                     >
                         <Square className="fill-current" size={14} />
                         <span className="text-sm font-medium">Interrupt</span>
@@ -456,9 +456,9 @@ export const ChatStreamInput = memo(() => {
         <div className='flex flex-col h-10 w-1/2 md:w-1/3 items-center relative'>
             {chatting && (
                 <div className="absolute inset-0 z-20 flex items-center justify-center">
-                     <button 
+                     <button
                         onClick={abort}
-                        className="flex items-center gap-2 px-4 py-1.5 bg-red-500/80 hover:bg-red-600 hover:scale-105 text-white rounded-full transition-all shadow-md backdrop-blur-sm"
+                        className="flex items-center gap-2 px-4 py-1.5 bg-red-500 hover:bg-red-600 hover:scale-105 text-white rounded-full transition-all shadow-md"
                     >
                         <Square className="fill-current" size={14} />
                         <span className="text-sm font-medium">Interrupt</span>

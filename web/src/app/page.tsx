@@ -75,13 +75,13 @@ export default function HomePage() {
   const isHome = messages.length === 0;
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#f8f7f5]">
+    <div className="flex h-screen w-full overflow-hidden bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/20">
       <Sidebar className="hidden md:flex" />
-      
+
       <div className="relative flex flex-1 flex-col h-full overflow-hidden">
         <Background />
-        
-        <header className="absolute left-0 right-0 top-0 z-50 flex h-16 w-full items-center px-4 backdrop-blur-md">
+
+        <header className="absolute left-0 right-0 top-0 z-50 flex h-16 w-full items-center px-4 bg-white/40 backdrop-blur-xl border-b border-white/20 shadow-sm">
           <AppHeader />
         </header>
         
@@ -116,20 +116,20 @@ export default function HomePage() {
                     transition={{ duration: 0.5 }}
                     className="mb-8 flex w-full flex-col items-center"
                 >
-                    <h3 className="mb-4 bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-center text-4xl font-bold tracking-tight text-transparent">
+                    <h3 className="mb-4 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-center text-5xl font-bold tracking-tight text-transparent animate-gradient">
                     👋 你好！
                     </h3>
-                    <p className="px-4 text-center text-lg text-gray-500">
+                    <p className="px-4 text-center text-lg text-gray-600 font-medium">
                     基于前沿的大语言模型构建，帮您联网搜索、浏览信息并处理复杂的任务。
                     </p>
                 </motion.div>
                 )}
             </AnimatePresence>
 
-            <motion.div 
+            <motion.div
                 layout="position"
                 className={cn(
-                    "overflow-hidden rounded-[24px] border border-white/20 bg-white/70 shadow-xl backdrop-blur-xl transition-shadow duration-300 hover:shadow-2xl",
+                    "overflow-hidden rounded-[28px] border border-white/30 bg-white/80 shadow-2xl backdrop-blur-2xl transition-all duration-300 hover:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.15)] hover:border-white/40",
                     isHome ? "w-[640px]" : "w-full max-w-page"
                 )}
             >
