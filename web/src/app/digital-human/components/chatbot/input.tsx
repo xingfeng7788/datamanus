@@ -104,13 +104,24 @@ export const ChatInput = memo(({
 
     return (
         <div className='flex flex-col w-full items-center z-10 gap-2'>
-            <div className='flex w-full items-center z-10 bg-white rounded-xl px-3 py-2.5 border border-gray-200 shadow-md gap-2 transition-all hover:shadow-lg focus-within:shadow-xl'>
+            <div className='relative flex w-full items-center z-10 bg-white rounded-xl px-3 py-2.5 border-2 border-gray-200 shadow-md gap-2 transition-all duration-300 hover:shadow-xl hover:scale-105 hover:border-blue-400 focus-within:shadow-xl focus-within:scale-105 focus-within:border-blue-500 group'>
+                {/* 装饰线条 - 左上角 */}
+                <div className="absolute -top-1 -left-1 w-4 h-4 border-t-2 border-l-2 border-blue-400 rounded-tl-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300"></div>
+                {/* 装饰线条 - 右上角 */}
+                <div className="absolute -top-1 -right-1 w-4 h-4 border-t-2 border-r-2 border-blue-400 rounded-tr-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300"></div>
+                {/* 装饰线条 - 左下角 */}
+                <div className="absolute -bottom-1 -left-1 w-4 h-4 border-b-2 border-l-2 border-blue-400 rounded-bl-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300"></div>
+                {/* 装饰线条 - 右下角 */}
+                <div className="absolute -bottom-1 -right-1 w-4 h-4 border-b-2 border-r-2 border-blue-400 rounded-br-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300"></div>
+
+                {/* 发光效果 */}
+                <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-blue-400/0 via-blue-400/5 to-purple-400/0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
                 <button
                     type="button"
                     disabled={!enableASR}
                     aria-label="toggle microphone"
                     className={clsx(
-                        "focus:outline-none p-1.5 rounded-lg transition-all",
+                        "relative z-10 focus:outline-none p-1.5 rounded-lg transition-all",
                         startMicRecord ? "text-red-500 bg-red-100 animate-pulse" : enableASR ? "text-gray-600 hover:text-blue-500 hover:bg-blue-50" : "text-gray-300 cursor-not-allowed"
                     )}
                     onClick={startMicRecord ? handleStopRecord : handleStartRecord}
@@ -127,7 +138,7 @@ export const ChatInput = memo(({
                 </button>
 
                 <input
-                    className='flex-1 bg-transparent border-none outline-none text-gray-800 placeholder-gray-400 text-sm'
+                    className='relative z-10 flex-1 bg-transparent border-none outline-none text-gray-800 placeholder-gray-400 text-sm'
                     type='text'
                     placeholder={startMicRecord ? "Listening..." : "Type a message..."}
                     value={message}
@@ -140,14 +151,14 @@ export const ChatInput = memo(({
                     <button
                         type="button"
                         onClick={abort}
-                        className="focus:outline-none text-gray-500 hover:text-red-500 p-1"
+                        className="relative z-10 focus:outline-none text-gray-500 hover:text-red-500 p-1 transition-colors"
                     >
                         <StopCircle className='w-5 h-5' />
                     </button>
                 ) : null}
 
                 <button
-                    className='text-blue-500 hover:text-blue-600 p-1 disabled:opacity-50'
+                    className='relative z-10 text-blue-500 hover:text-blue-600 p-1 disabled:opacity-50 transition-all hover:scale-110'
                     onClick={onSendClick}
                     disabled={!message.trim()}
                 >

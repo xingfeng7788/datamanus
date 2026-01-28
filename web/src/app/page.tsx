@@ -129,7 +129,7 @@ export default function HomePage() {
             <motion.div
                 layout="position"
                 className={cn(
-                    "overflow-hidden rounded-[28px] border border-white/30 bg-white/80 shadow-2xl backdrop-blur-2xl transition-all duration-300 hover:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.15)] hover:border-white/40",
+                    "overflow-hidden rounded-[28px] border-2 border-gray-200/50 bg-white/80 shadow-2xl backdrop-blur-2xl transition-all duration-300 hover:shadow-[0_20px_60px_-15px_rgba(59,130,246,0.3)] hover:border-blue-400/60 hover:scale-[1.02] focus-within:shadow-[0_20px_60px_-15px_rgba(59,130,246,0.4)] focus-within:border-blue-500/70 focus-within:scale-[1.02]",
                     isHome ? "w-[640px]" : "w-full max-w-page"
                 )}
             >

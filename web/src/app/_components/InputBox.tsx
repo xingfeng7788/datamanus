@@ -114,7 +114,19 @@ export function InputBox({
   );
 
   return (
-    <div className={cn(className, "flex flex-col relative")}>
+    <div className={cn(className, "flex flex-col relative group")}>
+      {/* 装饰线条 - 左上角 */}
+      <div className="absolute -top-1 -left-1 w-6 h-6 border-t-2 border-l-2 border-blue-400 rounded-tl-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all duration-300 z-10"></div>
+      {/* 装饰线条 - 右上角 */}
+      <div className="absolute -top-1 -right-1 w-6 h-6 border-t-2 border-r-2 border-blue-400 rounded-tr-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all duration-300 z-10"></div>
+      {/* 装饰线条 - 左下角 */}
+      <div className="absolute -bottom-1 -left-1 w-6 h-6 border-b-2 border-l-2 border-blue-400 rounded-bl-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all duration-300 z-10"></div>
+      {/* 装饰线条 - 右下角 */}
+      <div className="absolute -bottom-1 -right-1 w-6 h-6 border-b-2 border-r-2 border-blue-400 rounded-br-xl opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all duration-300 z-10"></div>
+
+      {/* 发光效果 */}
+      <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-blue-400/0 via-blue-400/5 to-purple-400/0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
+
       <input
         type="file"
         multiple
