@@ -8,7 +8,7 @@ from langchain_core.runnables.config import (
 from langgraph.types import Command
 from langgraph.graph import END
 
-from src.agents import research_agent, coder_agent, browser_agent, data_analyst_agent, vision_agent
+from src.agents import research_agent, coder_agent, browser_agent, data_analyst_agent, vision_agent, file_analyst_agent
 from src.agents.llm import get_llm_by_type
 from src.config import TEAM_MEMBERS
 from src.config.agents import AGENT_LLM_MAP
@@ -170,6 +170,30 @@ def data_analyst_node(state: State) -> Command[Literal["supervisor"]]:
                         "data_analyst", result["messages"][-1].content
                     ),
                     name="data_analyst",
+                )
+            ]
+        },
+        goto="supervisor",
+    )
+
+
+def file_analyst_node(state: State) -> Command[Literal["supervisor"]]:
+    """Node for the file analyst agent that performs local file analysis tasks."""
+    logger.info("File Analyst agent starting task")
+    config = RunnableConfig(
+        recursion_limit=LANGGRAPH_RECURSION_LIMIT
+    )
+    result = file_analyst_agent.invoke(state, config=config)
+    logger.info("File Analyst agent completed task")
+    logger.debug(f"File Analyst agent response: {result['messages'][-1].content}")
+    return Command(
+        update={
+            "messages": [
+                HumanMessage(
+                    content=RESPONSE_FORMAT.format(
+                        "file_analyst", result["messages"][-1].content
+                    ),
+                    name="file_analyst",
                 )
             ]
         },

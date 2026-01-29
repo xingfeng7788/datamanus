@@ -376,6 +376,8 @@ function getStepName(step: WorkflowStep) {
       return "多代理协同";
     case "vision":
       return "视觉多模态分析";
+    case "file_analyst":
+      return "文件分析";
     default:
       return step.agentName;
   }

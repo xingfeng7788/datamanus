@@ -29,7 +29,7 @@ from .env import (
 from .tools import TAVILY_MAX_RESULTS
 
 # Team configuration
-TEAM_MEMBERS = ["researcher", "coder", "browser", "reporter", "data_analyst", "vision"]
+TEAM_MEMBERS = ["researcher", "coder", "browser", "reporter", "data_analyst", "vision", "file_analyst"]
 
 __all__ = [
     # Reasoning LLM

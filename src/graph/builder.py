@@ -12,6 +12,7 @@ from .nodes import (
     data_analyst_node, 
     knowledge_node,
     vision_node,
+    file_analyst_node,
 )
 
 
@@ -29,4 +30,5 @@ def build_graph():
     builder.add_node("data_analyst", data_analyst_node)
     builder.add_node("knowledge", knowledge_node)
     builder.add_node("vision", vision_node)
+    builder.add_node("file_analyst", file_analyst_node)
     return builder.compile()

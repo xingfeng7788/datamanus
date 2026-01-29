@@ -45,7 +45,7 @@ const ChatThink = memo(({message, thinking}: {message: string, thinking: boolean
 
 const isWorkflowComplex = (workflow: any) => {
     if (!workflow || !workflow.steps) return false;
-    const complexAgents = ['browser', 'coder', 'researcher', 'data_analyst', 'vision', 'file_manager', 'supervisor', 'planner'];
+    const complexAgents = ['browser', 'coder', 'researcher', 'data_analyst', 'vision', 'file_manager', 'supervisor', 'planner', 'file_analyst'];
     return workflow.steps.some((step: any) => complexAgents.includes(step.agentName));
 }
 

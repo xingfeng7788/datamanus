@@ -13,5 +13,6 @@ AGENT_LLM_MAP: dict[str, LLMType] = {
     "browser": "vision",  # 浏览器操作使用vision llm
     "reporter": "basic",  # 编写报告使用basic llm
     "data_analyst": "basic",  # 数据分析使用basic llm
+    "file_analyst": "basic",  # 文件分析使用basic llm
     "vision": "vision",  # 视觉任务使用vision llm
 }

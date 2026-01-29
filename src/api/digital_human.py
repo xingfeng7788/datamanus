@@ -46,7 +46,8 @@ AGENT_TTS_MAP = {
     "coordinator": "正在协调任务",
     "vision": "正在视觉分析",
     "knowledge": "正在查询知识库",
-    "file_manager": "正在管理文件"
+    "file_manager": "正在管理文件",
+    "file_analyst": "正在分析文件"
 }
 
 

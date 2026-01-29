@@ -643,12 +643,50 @@ async def chat_endpoint(request: ChatRequest, req: Request, user: User = Depends
                             # If File -> Inject path in text
                             
                             sys_msg = f"\n\n[System: {'Image' if is_image else 'File'} uploaded and saved to {saved_path}]"
-                            
+
+                            # For CSV/Excel files, extract data structure and preview
+                            if not is_image and saved_path:
+                                file_ext = os.path.splitext(saved_path)[1].lower()
+                                if file_ext in ['.csv', '.xlsx', '.xls']:
+                                    try:
+                                        import pandas as pd
+                                        import numpy as np
+
+                                        # Read the file
+                                        if file_ext == '.csv':
+                                            df = pd.read_csv(saved_path)
+                                        else:
+                                            df = pd.read_excel(saved_path)
+
+                                        # Get data structure info
+                                        structure_info = []
+                                        structure_info.append(f"\n\n=== Data Structure for {item.file_name or 'uploaded file'} ===")
+                                        structure_info.append(f"Shape: {df.shape[0]} rows × {df.shape[1]} columns")
+                                        structure_info.append(f"\nColumns and Data Types:")
+                                        for col in df.columns:
+                                            dtype = str(df[col].dtype)
+                                            non_null = df[col].count()
+                                            structure_info.append(f"  - {col}: {dtype} (non-null: {non_null}/{df.shape[0]})")
+
+                                        # Get first 5 rows
+                                        structure_info.append(f"\nFirst 5 rows preview:")
+                                        preview_df = df.head(5).replace({np.nan: None})
+
+                                        # Convert to readable format
+                                        structure_info.append(preview_df.to_string(index=True))
+
+                                        # Add structure info to system message
+                                        sys_msg += "\n" + "\n".join(structure_info)
+
+                                    except Exception as e:
+                                        logger.error(f"Failed to extract data structure from {saved_path}: {e}")
+                                        sys_msg += f"\n[Note: Could not extract data structure: {str(e)}]"
+
                             if workflow_content_items and workflow_content_items[-1]["type"] == "text":
                                 workflow_content_items[-1]["text"] += sys_msg
                             else:
                                 workflow_content_items.insert(0, {"type": "text", "text": sys_msg})
-                            
+
                             if is_image:
                                 workflow_content_items.append({"type": "image_url", "image_url": {"url": url_str}})
                     else:

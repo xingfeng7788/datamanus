@@ -8,6 +8,8 @@ import {
   TableOutlined,
   UnorderedListOutlined,
   FileTextOutlined,
+  FolderOpenOutlined,
+  FileSearchOutlined,
 } from "@ant-design/icons";
 import { LRUCache } from "lru-cache";
 import { useMemo } from "react";
@@ -40,6 +42,10 @@ export function ToolCallView({ task, onImageClick }: { task: ToolCallTask; onIma
     return <CreatePlotToolCallView task={task as ToolCallTask<any>} onImageClick={onImageClick} />;
   } else if (task.payload.toolName === "retrieve_knowledge_tool") {
     return <KnowledgeToolCallView task={task as ToolCallTask<any>} />;
+  } else if (task.payload.toolName === "list_files") {
+    return <ListFilesToolCallView task={task as ToolCallTask<any>} />;
+  } else if (task.payload.toolName === "read_file_content") {
+    return <ReadFileContentToolCallView task={task as ToolCallTask<any>} />;
   } else if (task.payload.toolName === "inspect_file") {
     return <InspectFileToolCallView task={task as ToolCallTask<any>} />;
   } else if (
@@ -50,12 +56,48 @@ export function ToolCallView({ task, onImageClick }: { task: ToolCallTask; onIma
   return <div>{task.payload.toolName}</div>;
 }
 
-function InspectFileToolCallView({ task }: { task: ToolCallTask<{ path: string }> }) {
+function ListFilesToolCallView({ task }: { task: ToolCallTask<{ extension?: string }> }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <FolderOpenOutlined className="h-4 w-4 text-sm" />
+        <span className="text-sm font-medium">查看可用文件列表 {task.payload.input.extension && <span className="text-gray-500 font-normal">(过滤: {task.payload.input.extension})</span>}</span>
+      </div>
+      {task.state === "success" && task.payload.output && (
+        <div className="mx-4 mt-1 max-h-[300px] overflow-auto rounded-lg border bg-white p-2">
+          <pre className="text-xs text-gray-700 whitespace-pre-wrap">
+            {task.payload.output}
+          </pre>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ReadFileContentToolCallView({ task }: { task: ToolCallTask<{ file_path: string }> }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <FileSearchOutlined className="h-4 w-4 text-sm" />
+        <span className="text-sm font-medium">读取文件内容：&quot;{task.payload.input.file_path}&quot;</span>
+      </div>
+      {task.state === "success" && task.payload.output && (
+        <div className="mx-4 mt-1 max-h-[300px] overflow-auto rounded-lg border bg-white p-2">
+          <pre className="text-xs text-gray-700 whitespace-pre-wrap">
+            {task.payload.output}
+          </pre>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function InspectFileToolCallView({ task }: { task: ToolCallTask<{ file_path: string; full_data?: boolean }> }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <FileTextOutlined className="h-4 w-4 text-sm" />
-        <span className="text-sm font-medium">读取文件：&quot;{task.payload.input.path}&quot;</span>
+        <span className="text-sm font-medium">读取文件：&quot;{task.payload.input.file_path}&quot; {task.payload.input.full_data && <span className="text-xs text-blue-500 font-normal">(全量)</span>}</span>
       </div>
       {task.state === "success" && task.payload.output && (
         <div className="mx-4 mt-1 max-h-[300px] overflow-auto rounded-lg border bg-white p-2">
