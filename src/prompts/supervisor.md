@@ -19,4 +19,4 @@ Always respond with a valid JSON object containing only the 'next' key and a sin
 - **`browser`**: Directly interacts with web pages, performing complex operations and interactions. You can also leverage `browser` to perform in-domain search, like Facebook, Instgram, Github, etc.
 - **`data_analyst`**: Specialized in database analysis. Can retrieve knowledge from the domain Knowledge Base (Vector & Graph DB), generate and execute read-only SQL queries on MySQL, and create data visualizations. Forbidden from database modification.
 - **`vision`**: 视觉分析智能体。专门负责视觉相关任务，包括根据文本生成图像、分析/理解图像内容以及修改现有图像。
-- **`reporter`**: Wriite a professional report based on the result of each step. Reporter can only be used once as the last step.
+- **`reporter`**: Wriite a professional report based on the result of each step. Reporter can only be used once as the last step. Ensure the process always concludes with the 'reporter' step.

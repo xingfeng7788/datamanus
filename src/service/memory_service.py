@@ -163,31 +163,54 @@ async def _ingest_graph_memory(user_id: int, user_name: str, text_history: str) 
 
         # 添加episode到图数据库
         # 先尝试不更新社区（避免Pydantic验证错误）
-        try:
-            episode_result = await graphiti.add_episode(
-                name=f"{user_name}'s conversation at {now.strftime('%Y-%m-%d %H:%M:%S')}",
-                episode_body=text_history,
-                source=EpisodeType.message,
-                source_description=f"Chat session with {user_name}",
-                group_id=group_id,
-                reference_time=now,
-                update_communities=False,  # 暂时禁用社区更新以避免Pydantic错误
-                custom_extraction_instructions=(
-                    f"Extract facts about {user_name}'s preferences, interests, personal details "
-                    "(name, job, location, hobbies), work context, technical skills, specific goals, "
-                    "and instructions they gave. Focus on information about the user, not general knowledge. "
-                    "Extract relationships between entities mentioned by the user."
+        max_retries = 3
+        backoff_factor = 2
+        
+        for attempt in range(max_retries + 1):
+            try:
+                episode_result = await graphiti.add_episode(
+                    name=f"{user_name}'s conversation at {now.strftime('%Y-%m-%d %H:%M:%S')}",
+                    episode_body=text_history,
+                    source=EpisodeType.message,
+                    source_description=f"Chat session with {user_name}",
+                    group_id=group_id,
+                    reference_time=now,
+                    update_communities=False,  # 暂时禁用社区更新以避免Pydantic错误
+                    custom_extraction_instructions=(
+                        f"Extract facts about {user_name}'s preferences, interests, personal details "
+                        "(name, job, location, hobbies), work context, technical skills, specific goals, "
+                        "and instructions they gave. Focus on information about the user, not general knowledge. "
+                        "Extract relationships between entities mentioned by the user."
+                    )
                 )
-            )
 
-            logger.info(f"Successfully ingested episode for user {user_id}, "
-                       f"episode_id: {episode_result.episode.uuid if episode_result and episode_result.episode else 'unknown'}, "
-                       f"extracted {len(episode_result.nodes) if episode_result else 0} nodes, "
-                       f"{len(episode_result.edges) if episode_result else 0} edges")
+                logger.info(f"Successfully ingested episode for user {user_id}, "
+                           f"episode_id: {episode_result.episode.uuid if episode_result and episode_result.episode else 'unknown'}, "
+                           f"extracted {len(episode_result.nodes) if episode_result else 0} nodes, "
+                           f"{len(episode_result.edges) if episode_result else 0} edges")
+                break # Success
 
-        except Exception as ingest_error:
-            logger.error(f"Failed to ingest episode for user {user_id}: {ingest_error}")
-            raise
+            except Exception as ingest_error:
+                error_str = str(ingest_error).lower()
+                # Check for fatal errors that shouldn't be retried
+                if "insufficient_quota" in error_str:
+                    logger.error(f"Quota exceeded for user {user_id}. Stopping ingestion. Details: {ingest_error}")
+                    return False
+                
+                # Check for rate limits
+                is_rate_limit = "rate limit" in error_str or "429" in error_str
+                
+                if is_rate_limit and attempt < max_retries:
+                    wait_time = backoff_factor ** attempt * 2 # 2s, 4s, 8s...
+                    logger.warning(f"Rate limit hit for user {user_id} (Attempt {attempt+1}/{max_retries}). Retrying in {wait_time}s...")
+                    await asyncio.sleep(wait_time)
+                elif attempt == max_retries:
+                    logger.error(f"Failed to ingest episode for user {user_id} after {max_retries} retries: {ingest_error}")
+                    raise # Propagate to outer handler
+                else:
+                    # Non-rate-limit error, raise immediately
+                    logger.error(f"Failed to ingest episode for user {user_id}: {ingest_error}")
+                    raise
 
         # 验证写入：尝试立即搜索刚写入的内容
         try:

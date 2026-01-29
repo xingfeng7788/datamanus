@@ -55,5 +55,5 @@ interface Plan {
 - `browser` is slow and expansive. Use `browser` **only** for tasks requiring **direct interaction** with web pages.
 - Always use `coder` for mathematical computations.
 - Always use `coder` to get stock information via `yfinance`.
-- Always use `reporter` to present your final report. Reporter can only be used once as the last step.
+- Always use `reporter` to present your final report. Reporter can only be used once as the last step. Ensure the process always concludes with the 'reporter' step.
 - Always Use the same language as the user.
