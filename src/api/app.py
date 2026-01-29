@@ -256,7 +256,7 @@ async def process_ingestion(kg_id: int, db_id: Optional[int], files: Optional[Li
                 return {
                     "name": c.name, "db_type": c.db_type, "host": c.host,
                     "port": c.port, "username": c.username, "password": c.password,
-                    "database": c.database
+                    "database": c.database, "schema": c.schema
                 }
             return None
         finally:
@@ -324,6 +324,7 @@ async def process_ingestion(kg_id: int, db_id: Optional[int], files: Optional[Li
                         "username": db_config["username"],
                         "password": db_config["password"],
                         "database": db_config["database"],
+                        "schema": db_config.get("schema"),
                         "table_names": target_tables,
                         "group_id": target_group_id
                     })

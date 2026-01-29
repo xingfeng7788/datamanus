@@ -31,6 +31,7 @@ export default function DatabasePage() {
     username: "",
     password: "",
     database: "",
+    schema: "",
     comment: ""
   });
 
@@ -65,7 +66,8 @@ export default function DatabasePage() {
       port: configData.port,
       username: configData.username,
       password: configData.password,
-      database: configData.database
+      database: configData.database,
+      schema: configData.schema
     };
     try {
       const res = await testDatabaseConfig(payload);
@@ -92,7 +94,8 @@ export default function DatabasePage() {
       port: config.port,
       username: config.username,
       password: config.password,
-      database: config.database
+      database: config.database,
+      schema: config.schema
     };
 
     try {
@@ -123,6 +126,7 @@ export default function DatabasePage() {
         username: "",
         password: "",
         database: "",
+        schema: "",
         comment: ""
     });
     setTestResult(null);
@@ -140,6 +144,7 @@ export default function DatabasePage() {
         username: config.username,
         password: config.password,
         database: config.database,
+        schema: config.schema || "",
         comment: config.comment || ""
     });
     setTestResult(null);
@@ -272,6 +277,14 @@ export default function DatabasePage() {
                                 <Database className="absolute left-4 top-3.5 h-5 w-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
                             </div>
                             </div>
+
+                            <div className="group">
+                            <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">Schema (PostgreSQL)</label>
+                            <div className="relative">
+                                <input type="text" className="w-full rounded-xl border border-slate-200 pl-11 pr-4 py-3 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all bg-slate-50/50 group-hover:bg-white" value={formData.schema} onChange={e => setFormData({...formData, schema: e.target.value})} placeholder="public" />
+                                <AlignLeft className="absolute left-4 top-3.5 h-5 w-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
+                            </div>
+                            </div>
                             <div className="group">
                             <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">用户名</label>
                             <div className="relative">
@@ -382,6 +395,12 @@ export default function DatabasePage() {
                 <span className="text-slate-400 text-xs uppercase font-bold tracking-wider">数据库名</span>
                 <span className="font-medium text-slate-900">{config.database}</span>
               </div>
+              {config.schema && (
+              <div className="flex justify-between items-center">
+                <span className="text-slate-400 text-xs uppercase font-bold tracking-wider">Schema</span>
+                <span className="font-medium text-slate-900">{config.schema}</span>
+              </div>
+              )}
               <div className="flex justify-between items-center">
                 <span className="text-slate-400 text-xs uppercase font-bold tracking-wider">用户名</span>
                 <span className="font-medium text-slate-900">{config.username}</span>

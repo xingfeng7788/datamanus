@@ -137,8 +137,19 @@ def list_tables_tool(
     """List all tables in the specified database (or default)."""
     try:
         engine = get_engine(database_id)
+        
+        schema_name = None
+        if database_id:
+            session = SessionLocal()
+            try:
+                config = session.query(DatabaseConfig).filter(DatabaseConfig.id == database_id).first()
+                if config and config.schema:
+                    schema_name = config.schema
+            finally:
+                session.close()
+                
         inspector = inspect(engine)
-        tables = inspector.get_table_names()
+        tables = inspector.get_table_names(schema=schema_name)
         return f"Tables: {tables}"
     except Exception as e:
         logger.error(f"Failed to list tables: {e}")
@@ -154,8 +165,19 @@ def get_schema_tool(
     """Get the schema (CREATE TABLE statement equivalent or column info) for a specific table in the specified database (or default)."""
     try:
         engine = get_engine(database_id)
+        
+        schema_name = None
+        if database_id:
+            session = SessionLocal()
+            try:
+                config = session.query(DatabaseConfig).filter(DatabaseConfig.id == database_id).first()
+                if config and config.schema:
+                    schema_name = config.schema
+            finally:
+                session.close()
+
         inspector = inspect(engine)
-        columns = inspector.get_columns(table_name)
+        columns = inspector.get_columns(table_name, schema=schema_name)
         schema_info = []
         for col in columns:
             schema_info.append(f"{col['name']} ({col['type']})")

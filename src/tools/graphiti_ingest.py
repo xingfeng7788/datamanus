@@ -27,6 +27,7 @@ async def ingest_database_metadata_tool(
     username: str = None,
     password: str = None,
     database: str = None,
+    schema: str = None,
     table_names: list[str] = None,
     group_id: str = None,
 ):
@@ -72,7 +73,8 @@ async def ingest_database_metadata_tool(
         """Synchronous function to extract metadata to be run in a thread."""
         try:
             inspector = inspect(target_engine)
-            all_tables = inspector.get_table_names()
+            # Use schema if provided
+            all_tables = inspector.get_table_names(schema=schema)
             
             # Filter tables if table_names is provided
             if table_names:
@@ -83,7 +85,7 @@ async def ingest_database_metadata_tool(
             extracted_episodes = []
             
             # 数据库信息
-            db_desc = f"Database {target_database} contains tables: {', '.join(target_tables)}."
+            db_desc = f"Database {target_database} (Schema: {schema or 'default'}) contains tables: {', '.join(target_tables)}."
             extracted_episodes.append({
                 'content': db_desc,
                 'type': EpisodeType.text,
@@ -92,6 +94,7 @@ async def ingest_database_metadata_tool(
             extracted_episodes.append({
                 'content': {
                     'database_name': target_database,
+                    'schema': schema,
                     'tables': target_tables,
                     'db_type': target_db_type,
                     'ingested_at': get_cst_now().isoformat(),
@@ -100,24 +103,29 @@ async def ingest_database_metadata_tool(
                 'description': 'Database Metadata'
             })
 
+            from sqlalchemy import MetaData, Table, select
+
             for table in target_tables:
                 # 表级别信息
-                columns = inspector.get_columns(table)
+                columns = inspector.get_columns(table, schema=schema)
                 
                 # Helper to safely get table comment
                 try:
-                    table_comment = inspector.get_table_comment(table).get('text')
+                    table_comment = inspector.get_table_comment(table, schema=schema).get('text')
                 except Exception:
                     table_comment = None
                 
-                pks = inspector.get_pk_constraint(table).get('constrained_columns', [])
-                fks = inspector.get_foreign_keys(table)
-                indexes = inspector.get_indexes(table)
+                pks = inspector.get_pk_constraint(table, schema=schema).get('constrained_columns', [])
+                fks = inspector.get_foreign_keys(table, schema=schema)
+                indexes = inspector.get_indexes(table, schema=schema)
                 
-                # Fetch sample data
+                # Fetch sample data safely using SQLAlchemy expression (handles quoting)
                 try:
+                    metadata = MetaData(schema=schema)
+                    t = Table(table, metadata, autoload_with=target_engine)
                     with target_engine.connect() as connection:
-                        result = connection.execute(text(f"SELECT * FROM `{table}` LIMIT 5"))
+                        stmt = select(t).limit(5)
+                        result = connection.execute(stmt)
                         # Convert rows to dicts and serialize to ensure JSON compatibility
                         sample_rows = [dict(row._mapping) for row in result]
                         sample_rows = json.loads(json.dumps(sample_rows, default=str))

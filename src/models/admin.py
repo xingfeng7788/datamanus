@@ -16,6 +16,7 @@ class DatabaseConfig(Base):
     username = Column(String(100), nullable=False)
     password = Column(String(255), nullable=False)
     database = Column(String(100), nullable=False)
+    schema = Column(String(100), nullable=True) # For PostgreSQL
     comment = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), default=get_cst_now)
     updated_at = Column(DateTime(timezone=True), default=get_cst_now, onupdate=get_cst_now)

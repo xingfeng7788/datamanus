@@ -123,6 +123,7 @@ class DatabaseConfigCreate(BaseModel):
     username: str
     password: str
     database: str
+    schema: Optional[str] = None
     comment: Optional[str] = None
 
 class DatabaseConfigResponse(DatabaseConfigCreate):
@@ -215,14 +216,17 @@ def get_database_tables(config_id: int, db: Session = Depends(get_db), _: User =
              
         engine = create_engine(url)
         inspector = inspect(engine)
-        table_names = inspector.get_table_names()
+        
+        # Use schema if provided (mainly for PostgreSQL)
+        schema_name = db_config.schema if db_config.schema else None
+        table_names = inspector.get_table_names(schema=schema_name)
         
         tables = []
         for name in table_names:
             comment = None
             try:
                 # Safely attempt to get comment
-                comment_dict = inspector.get_table_comment(name)
+                comment_dict = inspector.get_table_comment(name, schema=schema_name)
                 if comment_dict:
                     comment = comment_dict.get('text')
             except Exception:
