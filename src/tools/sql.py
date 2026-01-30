@@ -104,18 +104,25 @@ def list_databases_tool():
 @log_io
 def execute_sql_tool(
     query: Annotated[str, "The SQL query to execute. For PostgreSQL, please use schema-qualified table names (e.g., 'schema'.'table') if a schema is defined."],
-    database_id: Annotated[Optional[int], "The ID of the database to query. Leave empty for default."] = None
+    database_id: Annotated[Optional[int], "The ID of the database to query. Leave empty for default."] = None,
+    limit: Annotated[Optional[int], "Limit the number of rows returned. Default is 100. Set to a higher value if needed."] = 100
 ):
-    """Execute a SQL query against the specified database (or default) and return the results. Only read-only operations (SELECT, SHOW, DESCRIBE, EXPLAIN) are allowed. Please use LIMIT 100 by default for SELECT queries unless otherwise specified."""
-    logger.info(f"Executing SQL query: {query} on DB {database_id}")
+    """Execute a SQL query against the specified database (or default) and return the results. Only read-only operations (SELECT, SHOW, DESCRIBE, EXPLAIN) are allowed."""
+    logger.info(f"Executing SQL query: {query} on DB {database_id} with limit {limit}")
     parser = ParsedQuery(sql_statement=query)
     if not parser.is_select():
         return "Error: Only read-only operations (SELECT, SHOW, DESCRIBE, EXPLAIN) are allowed. INSERT, UPDATE, DELETE, and other modification operations are forbidden."
 
-    # Automatically apply LIMIT 100 if no limit is specified in a SELECT query
-    if parser.is_select() and parser.limit is None:
-        query = parser.set_or_update_query_limit(100)
-        logger.info(f"Applied default limit 100. New query: {query}")
+    # Automatically apply LIMIT if no limit is specified or to enforce the tool parameter
+    if parser.is_select():
+        # If the user explicitly provided a limit in the tool call (even if it's the default 100), we try to enforce it.
+        # However, to be flexible:
+        # 1. If 'limit' arg is provided (not None), we enforce it using force=True if supported, or logic to overwrite.
+        #    Note: set_or_update_query_limit's 'force' param allows overwriting even if new limit > old limit.
+        
+        target_limit = limit if limit is not None else 100
+        query = parser.set_or_update_query_limit(target_limit, force=True)
+        logger.info(f"Applied limit {target_limit}. New query: {query}")
 
     try:
         engine = get_engine(database_id)
@@ -130,6 +137,59 @@ def execute_sql_tool(
     except Exception as e:
         logger.error(f"SQL Execution failed: {e}")
         return f"Error: {e}"
+
+
+@tool
+@log_io
+def export_sql_to_csv_tool(
+    query: Annotated[str, "The SQL query to execute."],
+    filename: Annotated[str, "The name of the CSV file to save (e.g., 'sales_data.csv')."],
+    database_id: Annotated[Optional[int], "The ID of the database to query."] = None
+):
+    """
+    Execute a SQL query and save the results directly to a CSV file in the 'assets' directory.
+    Useful for large datasets that shouldn't be displayed in the chat.
+    """
+    import csv
+    import os
+    
+    logger.info(f"Exporting SQL query to CSV: {query} on DB {database_id} -> {filename}")
+    parser = ParsedQuery(sql_statement=query)
+    if not parser.is_select():
+        return "Error: Only read-only operations (SELECT, SHOW, DESCRIBE, EXPLAIN) are allowed."
+
+    try:
+        engine = get_engine(database_id)
+        
+        # Ensure filename is safe and in assets
+        if "/" in filename or "\\" in filename:
+            filename = os.path.basename(filename)
+        
+        assets_dir = "assets"
+        if not os.path.exists(assets_dir):
+            os.makedirs(assets_dir)
+            
+        file_path = os.path.join(assets_dir, filename)
+        
+        with engine.connect() as connection:
+            result = connection.execute(text(query))
+            if not result.returns_rows:
+                 return "Query executed successfully, but no rows were returned to save."
+                 
+            columns = list(result.keys())
+            
+            with open(file_path, 'w', newline='', encoding='utf-8') as csvfile:
+                writer = csv.writer(csvfile)
+                writer.writerow(columns)
+                # Write rows in chunks if possible, but fetchall is simpler for now
+                # If dataset is huge, fetchmany is better, but let's stick to simple implementation first
+                writer.writerows(result.fetchall())
+                
+        return f"Successfully exported query results to '{file_path}'. Contains {result.rowcount} rows."
+
+    except Exception as e:
+        logger.error(f"SQL Export failed: {e}")
+        return f"Error exporting to CSV: {e}"
 
 
 @tool

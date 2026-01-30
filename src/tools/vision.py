@@ -93,7 +93,13 @@ def image_understanding_tool(
         logger.info(f"Analyzing image at {image_path} with query: {query}")
         response = llm.invoke([message])
         
-        return response.content
+        content = response.content
+        if not content:
+            logger.warning("Image understanding returned empty response.")
+            return "Error: The model returned an empty response. Please try a different query or image."
+            
+        logger.info(f"Image understanding result (first 100 chars): {str(content)[:100]}...")
+        return content
     except Exception as e:
         logger.error(f"Image understanding failed: {e}")
         return f"Error analyzing image: {e}"

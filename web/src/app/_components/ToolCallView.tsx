@@ -10,6 +10,7 @@ import {
   FileTextOutlined,
   FolderOpenOutlined,
   FileSearchOutlined,
+  ExportOutlined,
 } from "@ant-design/icons";
 import { LRUCache } from "lru-cache";
 import { useMemo } from "react";
@@ -32,6 +33,8 @@ export function ToolCallView({ task, onImageClick }: { task: ToolCallTask; onIma
     return <BashToolCallView task={task as ToolCallTask<any>} />;
   } else if (task.payload.toolName === "execute_sql_tool") {
     return <SQLToolCallView task={task as ToolCallTask<any>} />;
+  } else if (task.payload.toolName === "export_sql_to_csv_tool") {
+    return <ExportSQLToolCallView task={task as ToolCallTask<any>} />;
   } else if (task.payload.toolName === "list_tables_tool") {
     return <ListTablesToolCallView task={task as ToolCallTask<any>} />;
   } else if (task.payload.toolName === "list_databases_tool") {
@@ -148,10 +151,33 @@ function VisionToolCallView({
   );
 }
 
+function ExportSQLToolCallView({ task }: { task: ToolCallTask<{ query: string; filename: string }> }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <ExportOutlined className="h-4 w-4 text-sm" />
+        <span className="text-sm font-medium">导出 SQL 结果到文件：&quot;{task.payload.input.filename}&quot;</span>
+      </div>
+       <div className="mx-4 mt-1 max-h-[200px] overflow-auto rounded-lg border bg-gray-50 p-2">
+        <SyntaxHighlighter language="sql" style={docco} customStyle={{ margin: 0, padding: 0 }}>
+          {task.payload.input.query}
+        </SyntaxHighlighter>
+      </div>
+      {task.state === "success" && task.payload.output && (
+        <div className="mx-4 mt-1 max-h-[300px] overflow-auto rounded-lg border bg-white p-2">
+           <pre className="text-xs text-gray-700 whitespace-pre-wrap">
+            {task.payload.output}
+          </pre>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SQLToolCallView({
   task,
 }: {
-  task: ToolCallTask<{ query: string }>;
+  task: ToolCallTask<{ query: string; limit?: number }>;
 }) {
   return (
     <div className="flex flex-col gap-2">
@@ -160,7 +186,7 @@ function SQLToolCallView({
           <DatabaseOutlined className="h-4 w-4 text-sm" />
         </div>
         <div>
-          <span className="text-sm font-medium">执行 SQL 查询</span>
+          <span className="text-sm font-medium">执行 SQL 查询 {task.payload.input.limit && <span className="text-xs text-gray-500 font-normal">(Limit: {task.payload.input.limit})</span>}</span>
         </div>
       </div>
       <div className="mx-4 mt-1 max-h-[200px] overflow-auto rounded-lg border bg-gray-50 p-2">

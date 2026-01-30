@@ -98,6 +98,9 @@ export async function sendMessage(
   const simpleChatMessages: { role: string; content: string }[] = [];
   // Capture current history to append to later
   const currentHistory = useStore.getState().state.messages;
+  
+  // Throttle control
+  let lastTextUpdate = 0;
 
   try {
     for await (const event of stream) {
@@ -113,18 +116,28 @@ export async function sendMessage(
             content: "",
           };
           addMessage(textMessage);
+          lastTextUpdate = 0;
           break;
         case "message":
           if (textMessage) {
             textMessage.content += event.data.delta.content;
-            updateMessage({
-              id: textMessage.id,
-              content: textMessage.content,
-            });
+            const now = Date.now();
+            if (now - lastTextUpdate > 50) {
+              updateMessage({
+                id: textMessage.id,
+                content: textMessage.content,
+              });
+              lastTextUpdate = now;
+            }
           }
           break;
         case "end_of_agent":
           if (textMessage) {
+             // Ensure final state is updated
+             updateMessage({
+                id: textMessage.id,
+                content: textMessage.content,
+             });
              simpleChatMessages.push({ role: "assistant", content: textMessage.content });
           }
           textMessage = null;
@@ -140,12 +153,24 @@ export async function sendMessage(
             content: { workflow: workflow },
           };
           addMessage(workflowMessage);
+          
+          let lastWorkflowUpdate = 0;
           for await (const updatedWorkflow of workflowEngine.run(stream)) {
-            updateMessage({
-              id: workflowMessage.id,
-              content: { workflow: updatedWorkflow },
-            });
+            const now = Date.now();
+            if (now - lastWorkflowUpdate > 50) {
+              updateMessage({
+                id: workflowMessage.id,
+                content: { workflow: updatedWorkflow },
+              });
+              lastWorkflowUpdate = now;
+            }
           }
+          // Ensure final state is updated
+          updateMessage({
+            id: workflowMessage.id,
+            content: { workflow: workflowEngine.workflow },
+          });
+          
           _setState({
             messages: workflow.finalState?.messages ?? [],
           });
