@@ -102,7 +102,7 @@ class VolcengineTTS(TTSProvider):
                 "cluster": "volcano_tts",
             },
             "user": {
-                "uid": "langmanus_agent"
+                "uid": "datamanus_agent"
             },
             "audio": {
                 "voice_type": voice or self.voice,
