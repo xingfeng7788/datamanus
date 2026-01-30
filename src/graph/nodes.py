@@ -88,7 +88,10 @@ def research_node(state: State) -> Command[Literal["supervisor"]]:
 def code_node(state: State) -> Command[Literal["supervisor"]]:
     """Node for the coder agent that executes Python code."""
     logger.info("Code agent starting task")
-    result = coder_agent.invoke(state)
+    config = RunnableConfig(
+        recursion_limit=LANGGRAPH_RECURSION_LIMIT
+    )
+    result = coder_agent.invoke(state, config=config)
     logger.info("Code agent completed task")
     logger.debug(f"Code agent response: {result['messages'][-1].content}")
     return Command(

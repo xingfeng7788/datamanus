@@ -58,7 +58,7 @@ file_analyst_agent = create_react_agent(
 
 
 vision_agent = create_react_agent(
-    get_llm_by_type(AGENT_LLM_MAP["vision"]),
+    get_llm_by_type(AGENT_LLM_MAP["base"]),
     tools=[text_to_image_tool, image_understanding_tool, image_editing_tool],
     prompt=lambda state: apply_prompt_template("vision", state),
 )

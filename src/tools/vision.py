@@ -77,7 +77,7 @@ def image_understanding_tool(
         base64_image = encode_image(image_path)
         
         llm = get_llm_by_type("vision")
-        
+        query = f"notes: Always use the same language as the initial question. {query}"
         message = HumanMessage(
             content=[
                 {"type": "text", "text": query},
@@ -117,7 +117,7 @@ def image_editing_tool(
              return f"Error: Source image file not found at {image_path}"
 
         os.makedirs(ASSETS_DIR, exist_ok=True)
-        filepath = os.path.join(filename)
+        filepath = os.path.join(ASSETS_DIR, filename)
         
         client = _get_openai_client()
         logger.info(f"Editing image at {image_path} with prompt: {prompt}")
