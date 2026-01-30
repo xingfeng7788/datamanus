@@ -21,6 +21,8 @@ export default function HomePage() {
   const abortControllerRef = useRef<AbortController | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+  const [isInputHovered, setIsInputHovered] = useState(false);
+  const [isInputFocused, setIsInputFocused] = useState(false);
   
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -131,9 +133,29 @@ export default function HomePage() {
 
             <motion.div
                 layout="position"
+                onHoverStart={() => setIsInputHovered(true)}
+                onHoverEnd={() => setIsInputHovered(false)}
+                onFocus={() => setIsInputFocused(true)}
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                    setIsInputFocused(false);
+                  }
+                }}
+                initial={false}
+                animate={{ 
+                  width: isHome && !isInputHovered && !isInputFocused ? "640px" : "100%" 
+                }}
+                transition={{
+                  type: "spring",
+                  stiffness: 400,
+                  damping: 30
+                }}
+                style={{ 
+                  maxWidth: 960,
+                  transitionProperty: "background-color, border-color, color, fill, stroke, opacity, box-shadow, transform" 
+                }}
                 className={cn(
-                    "overflow-hidden rounded-[28px] border-2 border-gray-200/50 bg-white/80 shadow-2xl backdrop-blur-2xl transition-all duration-300 hover:shadow-[0_20px_60px_-15px_rgba(59,130,246,0.3)] hover:border-blue-400/60 hover:scale-[1.02] focus-within:shadow-[0_20px_60px_-15px_rgba(59,130,246,0.4)] focus-within:border-blue-500/70 focus-within:scale-[1.02]",
-                    isHome ? "w-[640px]" : "w-full max-w-page"
+                    "overflow-hidden rounded-[28px] border-2 border-gray-200/50 bg-white/80 shadow-2xl backdrop-blur-2xl duration-300 hover:shadow-[0_20px_60px_-15px_rgba(59,130,246,0.3)] hover:border-blue-400/60 focus-within:shadow-[0_20px_60px_-15px_rgba(59,130,246,0.4)] focus-within:border-blue-500/70",
                 )}
             >
                 <InputBox
