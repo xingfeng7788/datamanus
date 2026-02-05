@@ -50,6 +50,10 @@ async def ingest_database_metadata_tool(
     target_password = password or MYSQL_PASSWORD
     target_database = database or MYSQL_DATABASE
     
+    # Ensure schema is None if it's an empty string (fixes 'Incorrect database name' error)
+    if schema is not None and not schema.strip():
+        schema = None
+    
     # Use provided group_id or fallback to database name
     target_group_id = group_id or target_database
 
