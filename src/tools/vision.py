@@ -27,6 +27,7 @@ def _resolve_image_path(image_path: str) -> str:
         return image_path
     # 尝试相对于项目根目录
     abs_path = os.path.join(PROJECT_ROOT, image_path)
+    logger.info(f"{image_path} =====-> {abs_path}")
     if os.path.exists(abs_path):
         return abs_path
     # 如果还是找不到，返回原路径让后续报错
