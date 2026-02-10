@@ -16,7 +16,21 @@ from ..config.env import IMAGE_GENERATE_MODEL, IMAGE_EDIT_MODEL
 
 logger = logging.getLogger(__name__)
 
-ASSETS_DIR = "assets"
+# 获取项目根目录（src/tools/vision.py -> 项目根目录）
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ASSETS_DIR = os.path.join(PROJECT_ROOT, "assets")
+
+
+def _resolve_image_path(image_path: str) -> str:
+    """将相对路径转换为绝对路径"""
+    if os.path.isabs(image_path):
+        return image_path
+    # 尝试相对于项目根目录
+    abs_path = os.path.join(PROJECT_ROOT, image_path)
+    if os.path.exists(abs_path):
+        return abs_path
+    # 如果还是找不到，返回原路径让后续报错
+    return image_path
 
 
 def _get_openai_client():
@@ -67,6 +81,7 @@ def image_understanding_tool(
 ):
     """Analyze an image and answer a question about it."""
     try:
+        image_path = _resolve_image_path(image_path)
         if not os.path.exists(image_path):
              return f"Error: Image file not found at {image_path}"
 
@@ -113,6 +128,7 @@ def image_editing_tool(
 ):
     """Edit an existing image based on a text prompt."""
     try:
+        image_path = _resolve_image_path(image_path)
         if not os.path.exists(image_path):
              return f"Error: Source image file not found at {image_path}"
 
