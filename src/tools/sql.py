@@ -110,7 +110,7 @@ def execute_sql_tool(
     """Execute a SQL query against the specified database (or default) and return the results. Only read-only operations (SELECT, SHOW, DESCRIBE, EXPLAIN) are allowed."""
     logger.info(f"Executing SQL query: {query} on DB {database_id} with limit {limit}")
     parser = ParsedQuery(sql_statement=query)
-    if not parser.is_select():
+    if not (parser.is_select() or parser.is_show() or parser.is_explain()):
         return "Error: Only read-only operations (SELECT, SHOW, DESCRIBE, EXPLAIN) are allowed. INSERT, UPDATE, DELETE, and other modification operations are forbidden."
 
     # Automatically apply LIMIT if no limit is specified or to enforce the tool parameter
