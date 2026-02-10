@@ -4,25 +4,9 @@ from dotenv import load_dotenv
 # Load environment variables
 load_dotenv()
 
-# Reasoning LLM configuration (for complex reasoning tasks)
-REASONING_MODEL = os.getenv("REASONING_MODEL", "o1-mini")
-REASONING_BASE_URL = os.getenv("REASONING_BASE_URL")
-REASONING_API_KEY = os.getenv("REASONING_API_KEY")
-
-# Non-reasoning LLM configuration (for straightforward tasks)
-BASIC_MODEL = os.getenv("BASIC_MODEL", "gpt-4o")
-BASIC_BASE_URL = os.getenv("BASIC_BASE_URL")
-BASIC_API_KEY = os.getenv("BASIC_API_KEY")
-BASIC_EMBEDDING_MODEL = os.getenv("BASIC_EMBEDDING_MODEL")
-BASIC_EMBEDDING_DIMS = os.getenv("BASIC_EMBEDDING_DIMS")
-BASIC_RERRANK_MODEL = os.getenv("BASIC_RERRANK_MODEL")
-
-# Vision-language LLM configuration (for tasks requiring visual understanding)
-VL_MODEL = os.getenv("VL_MODEL", "gpt-4o")
-IMAGE_GENERATE_MODEL = os.getenv("IMAGE_GENERATE_MODEL", "dall-e-3")
-IMAGE_EDIT_MODEL = os.getenv("IMAGE_EDIT_MODEL", "dall-e-3")
-VL_BASE_URL = os.getenv("VL_BASE_URL")
-VL_API_KEY = os.getenv("VL_API_KEY")
+# NOTE: LLM model configurations (REASONING_*, BASIC_*, VL_*, IMAGE_*) 
+# are now managed via Admin Panel -> Model Configuration
+# See src/service/model_factory.py for database-based model management
 
 # Chrome Instance configuration
 CHROME_INSTANCE_PATH = os.getenv("CHROME_INSTANCE_PATH")
@@ -55,12 +39,13 @@ ASR_MODEL = os.getenv("ASR_MODEL", "paraformer-v2")
 
 # Audio Engine Selection
 ASR_ENGINE = os.getenv("ASR_ENGINE", "volcengine")  # dashscope, openai, volcengine, tencent, baidu, xunfei
-TTS_ENGINE = os.getenv("TTS_ENGINE", "dashscope")  # dashscope, openai, edge, volcengine, tencent, baidu, xunfei
+TTS_ENGINE = os.getenv("TTS_ENGINE", "volcengine")  # dashscope, openai, edge, volcengine, tencent, baidu, xunfei
 
 # Volcengine configuration
 VOLC_APP_ID = os.getenv("VOLC_APP_ID")
 VOLC_ACCESS_KEY = os.getenv("VOLC_ACCESS_KEY")
-VOLC_ASR_CLUSTER = os.getenv("VOLC_ASR_CLUSTER", "volcengine_streaming_common")
+VOLC_SECRET_KEY = os.getenv("VOLC_SECRET_KEY")
+VOLC_ASR_CLUSTER = os.getenv("VOLC_ASR_CLUSTER", "volc_auc_common")
 VOLC_TTS_VOICE = os.getenv("VOLC_TTS_VOICE", "BV001_streaming")
 
 # Tencent Cloud configuration

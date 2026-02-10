@@ -8,11 +8,9 @@ from src.config.env import (
     GRAPH_DB_URL,
     GRAPH_DB_USER,
     GRAPH_DB_PASSWORD,
-    BASIC_API_KEY,
-    BASIC_BASE_URL,
-    BASIC_MODEL,
-    BASIC_EMBEDDING_MODEL, BASIC_RERRANK_MODEL,
 )
+from src.service.model_factory import model_factory
+from src.models.model_config import ModelType
 
 logger = logging.getLogger(__name__)
 
@@ -43,32 +41,37 @@ async def retrieve_knowledge_tool(
     if not GRAPH_DB_URL or not GRAPH_DB_USER or not GRAPH_DB_PASSWORD:
         return "Error: Graph DB credentials not configured."
 
+    # 从model_factory获取配置
+    llm_config_data = model_factory.get_llm_config(ModelType.LLM)
+    embedding_config_data = model_factory.get_embedding_config()
+    rerank_config_data = model_factory.get_rerank_config()
+
     # Configure Graphiti
     llm_config = LLMConfig(
-        api_key=BASIC_API_KEY,
-        base_url=BASIC_BASE_URL,
-        model=BASIC_MODEL,
+        api_key=llm_config_data.get("api_key"),
+        base_url=llm_config_data.get("base_url"),
+        model=llm_config_data.get("model"),
     )
     llm_client = OpenAIGenericClient(config=llm_config)
 
     # 初始化 AsyncOpenAI 客户端并增加嵌入max_retries
     openai_client = AsyncOpenAI(
-        api_key=BASIC_API_KEY,
-        base_url=BASIC_BASE_URL,
+        api_key=llm_config_data.get("api_key"),
+        base_url=llm_config_data.get("base_url"),
         max_retries=10,
     )
     
     embedding_llm_config = OpenAIEmbedderConfig(
-        api_key=BASIC_API_KEY,
-        base_url=BASIC_BASE_URL,
-        embedding_model=BASIC_EMBEDDING_MODEL
+        api_key=embedding_config_data.get("api_key"),
+        base_url=embedding_config_data.get("base_url"),
+        embedding_model=embedding_config_data.get("model")
     )
     embedding_llm = OpenAIEmbedder(config=embedding_llm_config, client=openai_client)
     
     rerank_llm_config = LLMConfig(
-        api_key=BASIC_API_KEY,
-        base_url=BASIC_BASE_URL,
-        model=BASIC_RERRANK_MODEL,
+        api_key=rerank_config_data.get("api_key"),
+        base_url=rerank_config_data.get("base_url"),
+        model=rerank_config_data.get("model"),
     )
     rerank_client = OpenAIRerankerClient(
         config=rerank_llm_config

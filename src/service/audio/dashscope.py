@@ -2,7 +2,6 @@ import os
 import logging
 import re
 import tempfile
-import json
 import httpx
 from http import HTTPStatus
 from typing import Optional
@@ -17,21 +16,18 @@ logger = logging.getLogger(__name__)
 if DASHSCOPE_API_KEY:
     dashscope.api_key = DASHSCOPE_API_KEY
 
+
 class DashScopeASR(ASRProvider):
     async def speech_to_text(self, audio_data: bytes, format: str = "mp3", sample_rate: int = 16000) -> Optional[str]:
         if not DASHSCOPE_API_KEY:
             logger.error("DASHSCOPE_API_KEY not set")
             return None
 
-        # If it's short audio, we could use Recognition for faster results
-        # But paraformer-v2 is usually used with Transcription
-        
         with tempfile.NamedTemporaryFile(suffix=f".{format}", delete=False) as temp_file:
             temp_file.write(audio_data)
             temp_path = temp_file.name
 
         try:
-            # Use Transcription for paraformer-v2
             task_response = Transcription.async_call(
                 model=ASR_MODEL,
                 file_urls=[f"file://{temp_path}"]
@@ -46,7 +42,6 @@ class DashScopeASR(ASRProvider):
                 
                 transcription = results[0]
                 
-                # Try multiple ways to get the text
                 if 'transcription' in transcription:
                     content = transcription['transcription']
                     if isinstance(content, list):
@@ -82,21 +77,19 @@ class DashScopeASR(ASRProvider):
                 except:
                     pass
 
+
 class DashScopeTTS(TTSProvider):
     async def text_to_speech(self, text: str, voice: Optional[str] = None) -> Optional[bytes]:
         if not DASHSCOPE_API_KEY:
             logger.error("DASHSCOPE_API_KEY not set")
             return None
         
-        # Default voices: longxiaochun, longlaotie, longshuo, longmiao, longyue, etc.
         voice = voice or "longxiaochun"
         clean_text = text.strip()
-        # Filter out text with no alphanumeric or CJK characters
         if not clean_text or not re.search(r'[\w\u4e00-\u9fff]', clean_text):
             return None
 
         try:
-            # CosyVoice is usually the TTS_MODEL
             synthesizer = SpeechSynthesizer(model=TTS_MODEL, voice=voice)
             audio = synthesizer.call(clean_text)
             if audio is None:

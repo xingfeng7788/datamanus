@@ -11,6 +11,14 @@ from dotenv import load_dotenv
 # Load environment variables from .env file
 load_dotenv()
 
+# Import model_factory for database-based model configuration
+try:
+    from src.service.model_factory import model_factory
+    from src.models.model_config import ModelType
+    MODEL_FACTORY_AVAILABLE = True
+except ImportError:
+    MODEL_FACTORY_AVAILABLE = False
+
 
 def get_project_root() -> Path:
     """Get the project root directory"""
@@ -262,16 +270,37 @@ class Config:
                 return val
             return toml_dict.get(key, default)
 
-        default_settings = {
-            "model": get_setting("LLM_MODEL", base_llm, "model"),
-            "base_url": get_setting("LLM_BASE_URL", base_llm, "base_url"),
-            "api_key": get_setting("LLM_API_KEY", base_llm, "api_key"),
-            "max_tokens": get_setting("LLM_MAX_TOKENS", base_llm, "max_tokens", 4096),
-            "max_input_tokens": get_setting("LLM_MAX_INPUT_TOKENS", base_llm, "max_input_tokens"),
-            "temperature": get_setting("LLM_TEMPERATURE", base_llm, "temperature", 1.0),
-            "api_type": get_setting("LLM_API_TYPE", base_llm, "api_type", ""),
-            "api_version": get_setting("LLM_API_VERSION", base_llm, "api_version", ""),
-        }
+        # Try to get LLM config from model_factory (database) first
+        default_settings = None
+        if MODEL_FACTORY_AVAILABLE:
+            try:
+                db_config = model_factory.get_llm_config(ModelType.LLM)
+                if db_config.get("model") and db_config.get("api_key"):
+                    default_settings = {
+                        "model": db_config.get("model"),
+                        "base_url": db_config.get("base_url"),
+                        "api_key": db_config.get("api_key"),
+                        "max_tokens": db_config.get("max_tokens", 4096),
+                        "max_input_tokens": db_config.get("max_input_tokens"),
+                        "temperature": db_config.get("temperature", 1.0),
+                        "api_type": db_config.get("api_type", ""),
+                        "api_version": db_config.get("api_version", ""),
+                    }
+            except Exception:
+                pass
+        
+        # Fallback to env vars or TOML config
+        if default_settings is None:
+            default_settings = {
+                "model": get_setting("LLM_MODEL", base_llm, "model"),
+                "base_url": get_setting("LLM_BASE_URL", base_llm, "base_url"),
+                "api_key": get_setting("LLM_API_KEY", base_llm, "api_key"),
+                "max_tokens": get_setting("LLM_MAX_TOKENS", base_llm, "max_tokens", 4096),
+                "max_input_tokens": get_setting("LLM_MAX_INPUT_TOKENS", base_llm, "max_input_tokens"),
+                "temperature": get_setting("LLM_TEMPERATURE", base_llm, "temperature", 1.0),
+                "api_type": get_setting("LLM_API_TYPE", base_llm, "api_type", ""),
+                "api_version": get_setting("LLM_API_VERSION", base_llm, "api_version", ""),
+            }
 
         # Handle specific LLM overrides (like vision) from env vars if defined
         # We assume a fixed set of overrides or check TOML for others
@@ -279,20 +308,39 @@ class Config:
             k: v for k, v in raw_config.get("llm", {}).items() if isinstance(v, dict)
         }
         
-        # Check for specific Vision override in Env
-        vision_model = os.getenv("LLM_VISION_MODEL")
-        if vision_model:
-            vision_settings = default_settings.copy()
-            vision_settings["model"] = vision_model
-            if os.getenv("LLM_VISION_BASE_URL"): vision_settings["base_url"] = os.getenv("LLM_VISION_BASE_URL")
-            if os.getenv("LLM_VISION_API_KEY"): vision_settings["api_key"] = os.getenv("LLM_VISION_API_KEY")
-            if os.getenv("LLM_VISION_MAX_TOKENS"): 
-                try: vision_settings["max_tokens"] = int(os.getenv("LLM_VISION_MAX_TOKENS"))
-                except: pass
-            if os.getenv("LLM_VISION_TEMPERATURE"): 
-                try: vision_settings["temperature"] = float(os.getenv("LLM_VISION_TEMPERATURE"))
-                except: pass
-            llm_overrides["vision"] = vision_settings
+        # Try to get Vision config from model_factory (database) first
+        vision_settings = None
+        if MODEL_FACTORY_AVAILABLE:
+            try:
+                vl_config = model_factory.get_llm_config(ModelType.VL)
+                if vl_config.get("model") and vl_config.get("api_key"):
+                    vision_settings = default_settings.copy()
+                    vision_settings["model"] = vl_config.get("model")
+                    vision_settings["base_url"] = vl_config.get("base_url")
+                    vision_settings["api_key"] = vl_config.get("api_key")
+                    if vl_config.get("max_tokens"):
+                        vision_settings["max_tokens"] = vl_config.get("max_tokens")
+                    if vl_config.get("temperature"):
+                        vision_settings["temperature"] = vl_config.get("temperature")
+                    llm_overrides["vision"] = vision_settings
+            except Exception:
+                pass
+        
+        # Fallback: Check for specific Vision override in Env
+        if vision_settings is None:
+            vision_model = os.getenv("LLM_VISION_MODEL")
+            if vision_model:
+                vision_settings = default_settings.copy()
+                vision_settings["model"] = vision_model
+                if os.getenv("LLM_VISION_BASE_URL"): vision_settings["base_url"] = os.getenv("LLM_VISION_BASE_URL")
+                if os.getenv("LLM_VISION_API_KEY"): vision_settings["api_key"] = os.getenv("LLM_VISION_API_KEY")
+                if os.getenv("LLM_VISION_MAX_TOKENS"): 
+                    try: vision_settings["max_tokens"] = int(os.getenv("LLM_VISION_MAX_TOKENS"))
+                    except: pass
+                if os.getenv("LLM_VISION_TEMPERATURE"): 
+                    try: vision_settings["temperature"] = float(os.getenv("LLM_VISION_TEMPERATURE"))
+                    except: pass
+                llm_overrides["vision"] = vision_settings
 
         # --- Browser Config ---
         browser_config = raw_config.get("browser", {})

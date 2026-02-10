@@ -1,15 +1,14 @@
 import logging
-import asyncio
 from typing import Optional
 from src.service.audio.base import TTSProvider
 
 logger = logging.getLogger(__name__)
 
+
 class EdgeTTS(TTSProvider):
     async def text_to_speech(self, text: str, voice: Optional[str] = None) -> Optional[bytes]:
         try:
             import edge_tts
-            # Default voice if not provided
             voice = voice or "zh-CN-XiaoxiaoNeural"
             communicate = edge_tts.Communicate(text, voice)
             audio_data = b""

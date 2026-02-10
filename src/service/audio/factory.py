@@ -1,3 +1,8 @@
+"""
+音频服务工厂
+从环境变量获取配置
+"""
+
 import os
 import logging
 from typing import Dict, Optional, Type
@@ -13,7 +18,10 @@ from src.service.audio.funasr import FunASRProvider
 
 logger = logging.getLogger(__name__)
 
+
 class AudioFactory:
+    """音频服务工厂"""
+    
     _asr_providers: Dict[str, Type[ASRProvider]] = {
         "dashscope": DashScopeASR,
         "openai": OpenAIASR,
@@ -36,7 +44,8 @@ class AudioFactory:
 
     @classmethod
     def get_asr_provider(cls, engine: Optional[str] = None) -> Optional[ASRProvider]:
-        engine = engine
+        """获取ASR提供者"""
+        engine = engine or os.getenv("ASR_ENGINE", "volcengine")
         provider_cls = cls._asr_providers.get(engine.lower())
         if provider_cls:
             return provider_cls()
@@ -45,7 +54,8 @@ class AudioFactory:
 
     @classmethod
     def get_tts_provider(cls, engine: Optional[str] = None) -> Optional[TTSProvider]:
-        engine = engine or os.getenv("TTS_ENGINE", "dashscope")
+        """获取TTS提供者"""
+        engine = engine or os.getenv("TTS_ENGINE", "volcengine")
         provider_cls = cls._tts_providers.get(engine.lower())
         if provider_cls:
             return provider_cls()

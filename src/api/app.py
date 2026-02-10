@@ -33,6 +33,7 @@ from src.api.auth import router as auth_router
 from src.api.history import router as history_router
 from src.api.admin import router as admin_router
 from src.api.system import router as system_router
+from src.api.model_config import router as model_config_router
 from src.database import engine, Base, get_db
 from src.models.user import User
 from src.models.chat import Conversation, Message, MessageRole
@@ -46,6 +47,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from src.utils.datetime_utils import get_cst_now
 from fastapi import BackgroundTasks
 from src.models.admin import KnowledgeGraph, DatabaseConfig
+from src.models.model_config import ModelProvider, ModelConfig  # 导入模型配置表
 from src.database import SessionLocal
 from src.tools import ingest_files_tool
 # from digitalHuman.engine import EnginePool
@@ -104,6 +106,7 @@ app.include_router(auth_router)
 app.include_router(history_router)
 app.include_router(admin_router)
 app.include_router(system_router)
+app.include_router(model_config_router)
 app.include_router(digital_human_router, prefix="/api")
 app.include_router(asr_router, prefix="/api")
 

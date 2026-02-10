@@ -7,6 +7,7 @@ from src.config.env import FUNASR_MODE, FUNASR_SERVER_URL, FUNASR_MODEL_DIR
 
 logger = logging.getLogger(__name__)
 
+
 class FunASRProvider(ASRProvider):
     def __init__(self):
         self.mode = FUNASR_MODE
@@ -24,7 +25,6 @@ class FunASRProvider(ASRProvider):
         import websockets
         try:
             async with websockets.connect(self.server_url) as ws:
-                # 1. Send config
                 config = {
                     "mode": "offline",
                     "chunk_size": [5, 10, 5],
@@ -34,14 +34,9 @@ class FunASRProvider(ASRProvider):
                     "itn": True,
                 }
                 await ws.send(json.dumps(config))
-                
-                # 2. Send audio data
                 await ws.send(audio_data)
-                
-                # 3. Send end of speech
                 await ws.send(json.dumps({"is_speaking": False}))
                 
-                # 4. Receive response
                 result_text = ""
                 async for message in ws:
                     msg = json.loads(message)
@@ -62,7 +57,6 @@ class FunASRProvider(ASRProvider):
                     disable_update=True,
                 )
             
-            # funasr.generate is blocking, run in thread
             result = await asyncio.to_thread(
                 self._local_model.generate,
                 input=audio_data,
