@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getAssets, uploadAsset, deleteAsset } from "~/core/api/admin";
+import { getAssets, uploadAsset, deleteAsset, getAssetContent } from "~/core/api/admin";
 import { Loader2, FileBox, Trash2, Upload, File as FileIcon, Image as ImageIcon, HardDrive, Eye, X, Download } from "lucide-react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -13,6 +13,8 @@ export default function AssetsPage() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [previewFile, setPreviewFile] = useState<any>(null);
+  const [previewContent, setPreviewContent] = useState<any>(null);
+  const [loadingContent, setLoadingContent] = useState(false);
 
   const fetchFiles = () => {
     getAssets()
@@ -24,6 +26,19 @@ export default function AssetsPage() {
   useEffect(() => {
     fetchFiles();
   }, []);
+
+  useEffect(() => {
+    if (previewFile && !isImage(previewFile.name)) {
+      setLoadingContent(true);
+      setPreviewContent(null);
+      getAssetContent(previewFile.path)
+        .then(setPreviewContent)
+        .catch((err) => console.error("Failed to fetch content:", err))
+        .finally(() => setLoadingContent(false));
+    } else {
+      setPreviewContent(null);
+    }
+  }, [previewFile]);
 
   const handleDelete = async (path: string) => {
     if (!confirm(`确定要删除 ${path} 吗？`)) return;
@@ -67,7 +82,9 @@ export default function AssetsPage() {
   
   const getAssetUrl = (path: string) => {
       const baseUrl = env.NEXT_PUBLIC_API_URL.replace(/\/api$/, "");
-      return `${baseUrl}/assets/${path}`;
+      // Remove leading assets/ if it exists to avoid double prefix
+      const cleanPath = path.replace(/^(assets\/|\/assets\/)/, "");
+      return `${baseUrl}/assets/${cleanPath}`;
   };
 
   if (loading) return <div className="flex justify-center p-12"><Loader2 className="h-8 w-8 animate-spin text-indigo-500/80" /></div>;
@@ -236,13 +253,51 @@ export default function AssetsPage() {
                                     alt={previewFile.name} 
                                     className="max-w-full max-h-[calc(80vh-100px)] object-contain shadow-2xl rounded-lg ring-1 ring-black/5" 
                                 />
+                            ) : loadingContent ? (
+                                <div className="flex flex-col items-center gap-4">
+                                    <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
+                                    <p className="text-sm text-slate-500 font-medium">加载预览内容...</p>
+                                </div>
+                            ) : previewContent && previewContent.type === "table" ? (
+                                <div className="w-full h-full max-h-[calc(80vh-100px)] bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden flex flex-col">
+                                    <div className="overflow-auto">
+                                        <table className="min-w-full divide-y divide-slate-200">
+                                            <thead className="bg-slate-50 sticky top-0">
+                                                <tr>
+                                                    {previewContent.content.columns.map((col: string) => (
+                                                        <th key={col} className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200">{col}</th>
+                                                    ))}
+                                                </tr>
+                                            </thead>
+                                            <tbody className="bg-white divide-y divide-slate-100">
+                                                {previewContent.content.data.map((row: any[], i: number) => (
+                                                    <tr key={i} className="hover:bg-slate-50 transition-colors">
+                                                        {row.map((cell, j) => (
+                                                            <td key={j} className="px-4 py-2.5 text-xs text-slate-600 border-r border-slate-50 last:border-r-0 whitespace-nowrap">{String(cell ?? '')}</td>
+                                                        ))}
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div className="p-3 bg-slate-50 border-t border-slate-200 text-[10px] text-slate-400 font-medium flex justify-between items-center">
+                                        <span>显示前 100 行数据</span>
+                                        <a href={getAssetUrl(previewFile.path)} download className="text-indigo-600 hover:text-indigo-700 font-bold flex items-center gap-1">
+                                            <Download className="h-3 w-3" /> 下载完整文件
+                                        </a>
+                                    </div>
+                                </div>
+                            ) : previewContent && previewContent.type === "text" ? (
+                                <div className="w-full h-full max-h-[calc(80vh-100px)] bg-white rounded-xl shadow-xl border border-slate-200 p-6 overflow-auto font-mono text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
+                                    {previewContent.content}
+                                </div>
                             ) : (
                                 <div className="text-center py-12">
                                     <div className="h-32 w-32 bg-white rounded-3xl flex items-center justify-center text-slate-300 mx-auto mb-6 shadow-xl border border-slate-100">
                                         <FileIcon className="h-16 w-16" />
                                     </div>
-                                    <h3 className="text-lg font-bold text-slate-900 mb-2">无法直接预览</h3>
-                                    <p className="text-slate-500 mb-8 max-w-sm mx-auto">此文件类型 ({previewFile.name.split('.').pop()}) 不支持在浏览器中直接预览，请下载后查看。</p>
+                                    <h3 className="text-lg font-bold text-slate-900 mb-2">无法预览此文件</h3>
+                                    <p className="text-slate-500 mb-8 max-w-sm mx-auto">此文件类型 ({previewFile.name.split('.').pop()}) 暂不支持在线预览，请下载后查看。</p>
                                     <a 
                                         href={getAssetUrl(previewFile.path)} 
                                         target="_blank" 
