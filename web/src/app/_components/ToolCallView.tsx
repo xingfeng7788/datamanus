@@ -290,9 +290,7 @@ function CreatePlotToolCallView({
     // Construct URL to the served assets directory
     // Assuming the API serves assets at /assets/
     const baseUrl = process.env.NEXT_PUBLIC_API_URL?.replace("/api", "");
-    // Remove leading assets/ if it exists to avoid double prefix
-    const cleanPath = task.payload.input.filename.replace(/^(assets\/|\/assets\/)/, "");
-    return `${baseUrl}/assets/${cleanPath}`;
+    return `${baseUrl}/assets/${task.payload.input.filename}`;
   }, [task.payload.input.filename]);
 
   const plotTypeName = useMemo(() => {
