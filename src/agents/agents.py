@@ -16,6 +16,9 @@ from src.tools import (
     text_to_image_tool,
     image_to_image_tool,
     image_understanding_tool,
+    text_to_video_tool,
+    image_to_video_tool,
+    reference_to_video_tool,
     inspect_file,
     export_sql_to_csv_tool,
 )
@@ -64,6 +67,9 @@ vision_agent = create_react_agent(
         text_to_image_tool,
         image_to_image_tool,
         image_understanding_tool,
+        text_to_video_tool,
+        image_to_video_tool,
+        reference_to_video_tool,
     ],
     prompt=lambda state: apply_prompt_template("vision", state),
 )

@@ -321,6 +321,99 @@ class ModelFactory:
             "provider_type": "dashscope",
         }
 
+    def get_video_t2v_config(self) -> Dict[str, Any]:
+        """获取文生视频模型配置"""
+        cache_key = "video_t2v"
+        if cache_key in self._cache:
+            return self._cache[cache_key]
+
+        db = self._get_db()
+        try:
+            result = self._get_active_config(ModelType.VIDEO_T2V, db)
+            
+            if result:
+                config, provider = result
+                video_config = {
+                    "model": config.model_name,
+                    "base_url": provider.base_url,
+                    "api_key": provider.api_key,
+                    "provider_type": provider.provider_type,
+                    "extra_params": config.extra_params or {},
+                }
+                self._cache[cache_key] = video_config
+                return video_config
+        finally:
+            db.close()
+
+        return {
+            "model": "",
+            "base_url": "",
+            "api_key": "",
+            "provider_type": "volcengine",
+        }
+
+    def get_video_i2v_config(self) -> Dict[str, Any]:
+        """获取图生视频模型配置"""
+        cache_key = "video_i2v"
+        if cache_key in self._cache:
+            return self._cache[cache_key]
+
+        db = self._get_db()
+        try:
+            result = self._get_active_config(ModelType.VIDEO_I2V, db)
+            
+            if result:
+                config, provider = result
+                video_config = {
+                    "model": config.model_name,
+                    "base_url": provider.base_url,
+                    "api_key": provider.api_key,
+                    "provider_type": provider.provider_type,
+                    "extra_params": config.extra_params or {},
+                }
+                self._cache[cache_key] = video_config
+                return video_config
+        finally:
+            db.close()
+
+        return {
+            "model": "",
+            "base_url": "",
+            "api_key": "",
+            "provider_type": "volcengine",
+        }
+
+    def get_video_r2v_config(self) -> Dict[str, Any]:
+        """获取参考生视频模型配置"""
+        cache_key = "video_r2v"
+        if cache_key in self._cache:
+            return self._cache[cache_key]
+
+        db = self._get_db()
+        try:
+            result = self._get_active_config(ModelType.VIDEO_R2V, db)
+            
+            if result:
+                config, provider = result
+                video_config = {
+                    "model": config.model_name,
+                    "base_url": provider.base_url,
+                    "api_key": provider.api_key,
+                    "provider_type": provider.provider_type,
+                    "extra_params": config.extra_params or {},
+                }
+                self._cache[cache_key] = video_config
+                return video_config
+        finally:
+            db.close()
+
+        return {
+            "model": "",
+            "base_url": "",
+            "api_key": "",
+            "provider_type": "volcengine",
+        }
+
     def create_openai_client(self, model_type: str = ModelType.LLM) -> AsyncOpenAI:
         """创建OpenAI兼容客户端"""
         config = self.get_llm_config(model_type)

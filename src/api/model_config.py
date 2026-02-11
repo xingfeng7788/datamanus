@@ -482,6 +482,9 @@ def get_model_types(_: User = Depends(get_admin_user)):
         {"value": ModelType.VL, "label": "视觉语言模型", "description": "图像理解和多模态"},
         {"value": ModelType.IMAGE_GEN, "label": "图像生成", "description": "文生图"},
         {"value": ModelType.IMAGE_EDIT, "label": "图像编辑", "description": "图像修改"},
+        {"value": ModelType.VIDEO_T2V, "label": "文生视频", "description": "文本生成视频"},
+        {"value": ModelType.VIDEO_I2V, "label": "图生视频", "description": "图片生成视频"},
+        {"value": ModelType.VIDEO_R2V, "label": "参考生视频", "description": "参考视频生成视频"},
         {"value": ModelType.EMBEDDING, "label": "嵌入模型", "description": "文本向量化"},
         {"value": ModelType.RERANK, "label": "重排序模型", "description": "搜索结果重排序"},
     ]

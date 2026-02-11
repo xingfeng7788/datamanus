@@ -7,7 +7,7 @@ import {
   Plus, Trash2, Edit, Check, X, RefreshCw, Play, Building2, Bot,
   ChevronDown, ChevronRight, Zap, CheckCircle2, Loader2,
   Server, Cpu, Eye, Image, Wand2, BarChart3, ArrowUpDown,
-  Settings2, Globe, Key, AlertCircle
+  Settings2, Globe, Key, AlertCircle, Video, Film, Clapperboard
 } from "lucide-react";
 import {
   getProviders, createProvider, updateProvider, deleteProvider,
@@ -23,6 +23,9 @@ const modelTypeStyles: Record<string, { icon: React.ReactNode; color: string; bg
   vl: { icon: <Eye className="w-5 h-5" />, color: "text-emerald-600", bg: "bg-emerald-500" },
   image_gen: { icon: <Image className="w-5 h-5" />, color: "text-indigo-600", bg: "bg-indigo-500" },
   image_edit: { icon: <Wand2 className="w-5 h-5" />, color: "text-cyan-600", bg: "bg-cyan-500" },
+  video_t2v: { icon: <Video className="w-5 h-5" />, color: "text-rose-600", bg: "bg-rose-500" },
+  video_i2v: { icon: <Film className="w-5 h-5" />, color: "text-orange-600", bg: "bg-orange-500" },
+  video_r2v: { icon: <Clapperboard className="w-5 h-5" />, color: "text-pink-600", bg: "bg-pink-500" },
   embedding: { icon: <BarChart3 className="w-5 h-5" />, color: "text-amber-600", bg: "bg-amber-500" },
   rerank: { icon: <ArrowUpDown className="w-5 h-5" />, color: "text-teal-600", bg: "bg-teal-500" },
 };

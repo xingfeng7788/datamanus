@@ -22,4 +22,7 @@ Always respond with a valid JSON object containing only the 'next' key and a sin
   - Text-to-Image: Generate single image or image series from text description
   - Image-to-Image: Edit images, fuse multiple images, or generate image series from reference(s)
   - Image Understanding: Analyze and explain image content, answer questions about images
+  - Text-to-Video: Generate video from text description
+  - Image-to-Video: Generate video from image(s), supports single frame or keyframe mode
+  - Reference-to-Video: Generate video based on reference images/videos with character/style consistency
 - **`reporter`**: Wriite a professional report based on the result of each step. Reporter can only be used once as the last step. Ensure the process always concludes with the 'reporter' step.

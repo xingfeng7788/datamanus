@@ -55,6 +55,10 @@ export function ToolCallView({ task, onImageClick }: { task: ToolCallTask; onIma
     ["text_to_image_tool", "image_understanding_tool", "image_to_image_tool"].includes(task.payload.toolName)
   ) {
     return <VisionToolCallView task={task as ToolCallTask<any>} />;
+  } else if (
+    ["text_to_video_tool", "image_to_video_tool", "reference_to_video_tool"].includes(task.payload.toolName)
+  ) {
+    return <VideoToolCallView task={task as ToolCallTask<any>} />;
   }
   return <div>{task.payload.toolName}</div>;
 }
@@ -145,6 +149,64 @@ function VisionToolCallView({
            <pre className="text-xs text-gray-700 whitespace-pre-wrap">
             {task.payload.output}
           </pre>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VideoToolCallView({
+  task,
+}: {
+  task: ToolCallTask<any>;
+}) {
+  const title = useMemo(() => {
+    switch (task.payload.toolName) {
+      case "text_to_video_tool": return "文生视频工具";
+      case "image_to_video_tool": return "图生视频工具";
+      case "reference_to_video_tool": return "参考生视频工具";
+      default: return task.payload.toolName;
+    }
+  }, [task.payload.toolName]);
+
+  const videoUrl = useMemo(() => {
+    if (task.state === "success" && task.payload.output) {
+      // 尝试从输出中提取视频路径
+      const match = task.payload.output.match(/saved to (assets\/[^\s]+\.mp4)/);
+      if (match) {
+        const baseUrl = process.env.NEXT_PUBLIC_API_URL?.replace("/api", "");
+        return `${baseUrl}/${match[1]}`;
+      }
+    }
+    return null;
+  }, [task.state, task.payload.output]);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <LineChartOutlined className="h-4 w-4 text-sm" />
+        <span className="text-sm font-medium">{title}</span>
+      </div>
+      <div className="mx-4 mt-1 max-h-[200px] overflow-auto rounded-lg border bg-gray-50 p-2 text-xs text-gray-600 italic">
+        {JSON.stringify(task.payload.input)}
+      </div>
+      {task.state === "success" && task.payload.output && (
+        <div className="mx-4 mt-1 flex flex-col gap-2">
+          <pre className="text-xs text-gray-700 whitespace-pre-wrap rounded-lg border bg-white p-2">
+            {task.payload.output}
+          </pre>
+          {videoUrl && (
+            <div className="max-w-[600px] overflow-hidden rounded-lg border bg-white shadow-sm">
+              <video
+                src={videoUrl}
+                controls
+                className="h-auto w-full"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

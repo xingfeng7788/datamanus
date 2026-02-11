@@ -11,6 +11,7 @@ from .knowledge import retrieve_knowledge_tool
 from .graphiti_ingest import ingest_database_metadata_tool
 from .file_ingest import ingest_files_tool
 from .vision import text_to_image_tool, image_to_image_tool, image_understanding_tool
+from .video import text_to_video_tool, image_to_video_tool, reference_to_video_tool
 
 __all__ = [
     "bash_tool",
@@ -29,6 +30,9 @@ __all__ = [
     "text_to_image_tool",
     "image_to_image_tool",
     "image_understanding_tool",
+    "text_to_video_tool",
+    "image_to_video_tool",
+    "reference_to_video_tool",
     "inspect_file",
     "export_sql_to_csv_tool",
 ]

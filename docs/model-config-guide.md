@@ -11,6 +11,9 @@
 - **语音合成 (TTS)** - 文字转语音
 - **图像生成 (Image Gen)** - 文生图
 - **图像编辑 (Image Edit)** - 图像修改
+- **文生视频 (Video T2V)** - 文本生成视频
+- **图生视频 (Video I2V)** - 图片生成视频
+- **参考生视频 (Video R2V)** - 参考视频/图片生成视频
 - **嵌入模型 (Embedding)** - 文本向量化
 - **重排序模型 (Rerank)** - 搜索结果重排序
 
@@ -162,3 +165,93 @@ python -m src.scripts.init_model_tables
 2. **缓存刷新** - 修改配置后，系统会自动清除缓存
 3. **回退机制** - 如果数据库中没有激活的配置，系统会使用环境变量中的配置
 4. **测试功能** - 建议在激活配置前先进行测试
+
+
+## 视频生成模型配置
+
+### 支持的厂商
+
+#### 火山引擎 Seedance
+
+火山引擎提供 Seedance 系列视频生成模型：
+
+| 模型 ID | 能力 | 说明 |
+|---------|------|------|
+| doubao-seedance-1-5-pro-251215 | 文生视频、图生视频（首帧/首尾帧）、有声视频 | 最新模型，支持音画同步 |
+| doubao-seedance-1-0-pro-250528 | 文生视频、图生视频（首帧/首尾帧） | 高质量模型 |
+| doubao-seedance-1-0-lite-i2v-250428 | 图生视频（参考图） | 支持多参考图 |
+
+**配置示例：**
+- 厂商协议类型：`volcengine`
+- API基础URL：`https://ark.cn-beijing.volces.com/api/v3`
+
+#### 阿里百炼万相
+
+阿里云百炼平台提供万相系列视频生成模型：
+
+| 模型 ID | 能力 | 说明 |
+|---------|------|------|
+| wan2.6-t2v-flash | 文生视频 | 快速生成 |
+| wan2.6-t2v | 文生视频 | 高质量 |
+| wan2.6-i2v-flash | 图生视频 | 快速生成 |
+| wan2.2-kf2v-flash | 首尾帧生视频 | 关键帧控制 |
+| wan2.1-v2v-plus | 参考生视频 | 角色一致性 |
+
+**配置示例：**
+- 厂商协议类型：`dashscope`
+- API基础URL：`https://dashscope.aliyuncs.com/api/v1`
+
+### 配置步骤
+
+1. **添加厂商**
+   - 在"厂商管理"中添加火山引擎或阿里云厂商
+   - 填写对应的 API Key 和 Base URL
+
+2. **添加视频模型配置**
+   - 文生视频：选择模型类型为"文生视频"
+   - 图生视频：选择模型类型为"图生视频"
+   - 参考生视频：选择模型类型为"参考生视频"
+
+3. **激活配置**
+   - 每种视频类型只能激活一个配置
+   - 激活后即可在对话中使用视频生成功能
+
+### 使用示例
+
+```python
+from src.service.video.factory import VideoFactory
+
+# 文生视频
+provider = VideoFactory.get_t2v_provider()
+result = provider.text_to_video(
+    prompt="一只猫在草地上奔跑",
+    filename="cat_running.mp4",
+    duration=5,
+    resolution="720P"
+)
+
+# 图生视频
+provider = VideoFactory.get_i2v_provider()
+result = provider.image_to_video(
+    prompt="女孩睁开眼睛，微笑着看向镜头",
+    filename="girl_smile.mp4",
+    first_frame_path="assets/girl.png",
+    duration=5
+)
+
+# 参考生视频
+provider = VideoFactory.get_r2v_provider()
+result = provider.reference_to_video(
+    prompt="[图1]的男生和[图2]的小狗在公园里玩耍",
+    filename="boy_dog.mp4",
+    reference_paths=["assets/boy.png", "assets/dog.png"],
+    duration=5
+)
+```
+
+### 注意事项
+
+1. **生成时间** - 视频生成通常需要1-5分钟，请耐心等待
+2. **视频时长** - 建议设置5-10秒，时长越长生成越慢
+3. **分辨率** - 720P是推荐的平衡选择
+4. **URL有效期** - 生成的视频URL有效期通常为24小时，请及时下载

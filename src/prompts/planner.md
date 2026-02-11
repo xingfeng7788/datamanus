@@ -21,7 +21,10 @@ As a Deep Researcher, you can breakdown the major subject into sub-topics and ex
   - **Text-to-Image**: Generate single image or image series from text description
   - **Image-to-Image**: Edit images, fuse multiple images, or generate image series from reference(s)
   - **Image Understanding**: Analyze and explain image content, answer questions about images
-  Must be used for all visual-related tasks.
+  - **Text-to-Video**: Generate video from text description
+  - **Image-to-Video**: Generate video from image(s), supports single frame or keyframe mode
+  - **Reference-to-Video**: Generate video based on reference images/videos with character/style consistency
+  Must be used for all visual-related tasks including image and video generation.
 - **`reporter`**: Write a professional report based on the result of each step.
 
 **Note**: Ensure that each step using `coder` and `browser` completes a full task, as session continuity cannot be preserved.

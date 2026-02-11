@@ -26,6 +26,9 @@ class ModelType(str, enum.Enum):
     TTS = "tts"                    # 语音合成
     IMAGE_GEN = "image_gen"        # 图像生成
     IMAGE_EDIT = "image_edit"      # 图像编辑
+    VIDEO_T2V = "video_t2v"        # 文生视频
+    VIDEO_I2V = "video_i2v"        # 图生视频
+    VIDEO_R2V = "video_r2v"        # 参考生视频
     EMBEDDING = "embedding"        # 嵌入模型
     RERANK = "rerank"              # 重排序模型
 
