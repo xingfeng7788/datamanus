@@ -52,7 +52,7 @@ export function ToolCallView({ task, onImageClick }: { task: ToolCallTask; onIma
   } else if (task.payload.toolName === "inspect_file") {
     return <InspectFileToolCallView task={task as ToolCallTask<any>} />;
   } else if (
-    ["text_to_image_tool", "image_understanding_tool", "image_editing_tool"].includes(task.payload.toolName)
+    ["text_to_image_tool", "image_understanding_tool", "image_to_image_tool"].includes(task.payload.toolName)
   ) {
     return <VisionToolCallView task={task as ToolCallTask<any>} />;
   }
@@ -126,7 +126,7 @@ function VisionToolCallView({
     switch (task.payload.toolName) {
       case "text_to_image_tool": return "文生图工具";
       case "image_understanding_tool": return "视觉理解工具";
-      case "image_editing_tool": return "图生图工具";
+      case "image_to_image_tool": return "图生图工具";
       default: return task.payload.toolName;
     }
   }, [task.payload.toolName]);

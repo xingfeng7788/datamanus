@@ -14,7 +14,8 @@ from src.tools import (
     create_plot_tool,
     retrieve_knowledge_tool,
     text_to_image_tool,
-    image_understanding_tool, image_editing_tool,
+    image_to_image_tool,
+    image_understanding_tool,
     inspect_file,
     export_sql_to_csv_tool,
 )
@@ -59,6 +60,10 @@ file_analyst_agent = create_react_agent(
 
 vision_agent = create_react_agent(
     get_llm_by_type(AGENT_LLM_MAP["base"]),
-    tools=[text_to_image_tool, image_understanding_tool, image_editing_tool],
+    tools=[
+        text_to_image_tool,
+        image_to_image_tool,
+        image_understanding_tool,
+    ],
     prompt=lambda state: apply_prompt_template("vision", state),
 )

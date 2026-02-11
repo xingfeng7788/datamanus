@@ -10,7 +10,7 @@ from .visualization import create_plot_tool
 from .knowledge import retrieve_knowledge_tool
 from .graphiti_ingest import ingest_database_metadata_tool
 from .file_ingest import ingest_files_tool
-from .vision import text_to_image_tool, image_understanding_tool, image_editing_tool
+from .vision import text_to_image_tool, image_to_image_tool, image_understanding_tool
 
 __all__ = [
     "bash_tool",
@@ -27,8 +27,8 @@ __all__ = [
     "ingest_database_metadata_tool",
     "ingest_files_tool",
     "text_to_image_tool",
+    "image_to_image_tool",
     "image_understanding_tool",
-    "image_editing_tool",
     "inspect_file",
     "export_sql_to_csv_tool",
 ]

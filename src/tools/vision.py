@@ -1,146 +1,139 @@
+"""
+视觉相关工具
+包括文生图、图生图、图像理解等功能
+"""
+
 import logging
 import os
 import base64
 import time
+from typing import Annotated, Optional, List
 
-import requests
-from typing import Annotated, Optional
 from langchain_core.tools import tool
 from langchain_core.messages import HumanMessage
-from openai import OpenAI
 
-from src.service.llm_service import get_image_gen_config, get_image_edit_config
+from src.service.image.factory import ImageFactory
 from .decorators import log_io
 
 logger = logging.getLogger(__name__)
 
-# 获取项目根目录（src/tools/vision.py -> 项目根目录）
 ASSETS_DIR = "assets"
-
-# 火山引擎 Seedream 支持的 provider_type 标识
-VOLCENGINE_PROVIDER_TYPES = ["volcengine", "volc", "seedream", "ark"]
-
-
-def _get_image_client_from_config(config: dict) -> OpenAI:
-    """根据图像配置创建 OpenAI 客户端"""
-    return OpenAI(
-        api_key=config.get("api_key"),
-        base_url=config.get("base_url"),
-    )
-
-
-def _is_volcengine_seedream(config: dict) -> bool:
-    """判断是否为火山引擎 Seedream 模型"""
-    provider_type = config.get("provider_type", "").lower()
-    model_name = config.get("model", "").lower()
-    
-    # 通过 provider_type 判断
-    if any(vt in provider_type for vt in VOLCENGINE_PROVIDER_TYPES):
-        return True
-    
-    # 通过模型名称判断（seedream 系列模型）
-    if "seedream" in model_name or "seededit" in model_name:
-        return True
-    
-    return False
-
-
-def _build_seedream_size(size: Optional[str] = None) -> str:
-    """
-    构建火山引擎 Seedream 的 size 参数
-    Seedream 支持: 2K, 4K 或具体像素值如 2048x2048
-    总像素取值范围: [2560x1440=3686400, 4096x4096=16777216]
-    """
-    if size:
-        # 如果已经是 Seedream 支持的格式，直接返回
-        if size in ["2K", "4K"]:
-            return size
-        # 尝试解析 OpenAI 格式的 size（如 1024x1024）
-        try:
-            w, h = map(int, size.lower().split("x"))
-            total_pixels = w * h
-            # Seedream 最小像素要求 3686400，如果不满足则使用默认值
-            if total_pixels < 3686400:
-                return "2048x2048"  # 使用 Seedream 默认值
-            return f"{w}x{h}"
-        except:
-            pass
-    return "2048x2048"  # Seedream 默认值
 
 
 @tool
 @log_io
 def text_to_image_tool(
     prompt: Annotated[str, "The text description of the image to generate."],
-    filename: Annotated[str, "The filename to save the generated image as (e.g., 'generated_image.png')."]
+    filename: Annotated[str, "The filename to save the generated image as (e.g., 'generated_image.png')."],
+    image_count: Annotated[Optional[int], "Number of images to generate (1-4). When > 1, generates a series of coherent/related images (Seedream only)."] = 1
 ):
-    """Generate an image from a text description."""
-    try:
-        os.makedirs(ASSETS_DIR, exist_ok=True)
-        filepath = os.path.join(ASSETS_DIR, filename)
+    """Generate image(s) from text description.
+    
+    Capabilities:
+    - Generate single image: Set image_count=1 (default)
+    - Generate image series: Set image_count=2-4 to generate coherent/related images (Seedream only)
+    
+    Examples:
+    - "生成一张猫的图片" -> image_count=1
+    - "生成一组四季变化的庭院图片" -> image_count=4
+    - "Generate a series of 4 images showing a character in different poses" -> image_count=4
+    """
+    provider = ImageFactory.get_image_gen_provider()
+    if not provider:
+        return "Error: No image generation model configured. Please configure in Admin Panel."
+    
+    result = provider.text_to_image(
+        prompt=prompt,
+        filename=filename,
+        image_count=image_count or 1,
+    )
+    
+    time.sleep(0.5)
+    return result.message
+
+
+@tool
+@log_io
+def image_to_image_tool(
+    prompt: Annotated[str, "The text description of how to transform/edit the image(s)."],
+    filename: Annotated[str, "The filename to save the result image as."],
+    image_path: Annotated[Optional[str], "Path to a single reference image for editing/transformation."] = None,
+    image_paths: Annotated[Optional[List[str]], "List of image paths for multi-image fusion (2-4 images, Seedream only)."] = None,
+    image_count: Annotated[Optional[int], "Number of output images (1-4). When > 1, generates a series based on reference(s) (Seedream only)."] = 1
+):
+    """Transform, edit, or fuse images based on text description.
+    
+    Capabilities:
+    1. Single image editing (image_path + prompt):
+       - Edit image content (add/remove elements, change colors)
+       - Transform style (cartoon, oil painting, etc.)
+       - Example: "将服装材质改为透明玻璃"
+    
+    2. Multi-image fusion (image_paths + prompt, Seedream only):
+       - Fuse elements from multiple images
+       - Example: "将图1的服装换为图2的服装" with image_paths=["person.png", "clothes.png"]
+    
+    3. Image-to-series (image_path/image_paths + prompt + image_count > 1, Seedream only):
+       - Generate a series of related images based on reference(s)
+       - Example: "生成4张不同场景的图片" with image_count=4
+    
+    Parameter combinations:
+    - image_path only: Single image editing
+    - image_paths only: Multi-image fusion (Seedream)
+    - image_path + image_count > 1: Single reference to series (Seedream)
+    - image_paths + image_count > 1: Multi-reference to series (Seedream)
+    """
+    provider = ImageFactory.get_image_gen_provider()
+    if not provider:
+        return "Error: No image generation model configured. Please configure in Admin Panel."
+    
+    image_count = max(1, min(4, image_count or 1))
+    
+    # 多图融合或多图生组图
+    if image_paths and len(image_paths) > 1:
+        if not ImageFactory.supports_multi_image_fusion():
+            return "Error: Multi-image fusion is only supported by Volcengine Seedream models."
         
-        # 从数据库或环境变量获取图像生成模型配置
-        img_config = get_image_gen_config()
-        client = _get_image_client_from_config(img_config)
-        logger.info(f"Generating image with prompt: {prompt}")
-        
-        # 判断是否为火山引擎 Seedream 模型
-        is_seedream = _is_volcengine_seedream(img_config)
-        extra_params = img_config.get("extra_params", {})
-        
-        if is_seedream:
-            # 火山引擎 Seedream API 参数
-            size = extra_params.get("size", "2048x2048")
-            size = _build_seedream_size(size)
-            
-            # 构建请求参数
-            request_params = {
-                "model": img_config["model"],
-                "prompt": prompt,
-                "size": size,
-                "n": 1,
-            }
-            
-            # 可选参数：水印
-            if "watermark" in extra_params:
-                request_params["watermark"] = extra_params["watermark"]
-            
-            # 可选参数：guidance_scale（仅 seedream-3.0 支持）
-            if "guidance_scale" in extra_params:
-                request_params["guidance_scale"] = extra_params["guidance_scale"]
-            
-            # 可选参数：组图功能（仅 seedream-4.5/4.0 支持）
-            if "sequential_image_generation" in extra_params:
-                request_params["sequential_image_generation"] = extra_params["sequential_image_generation"]
-            
-            # 可选参数：返回格式
-            if "response_format" in extra_params:
-                request_params["response_format"] = extra_params["response_format"]
-            
-            logger.info(f"Using Seedream API with params: {request_params}")
-            response = client.images.generate(**request_params)
-        else:
-            # OpenAI / DashScope 等标准 API 参数
-            response = client.images.generate(
-                model=img_config["model"],
+        if image_count > 1:
+            # 多图生组图
+            result = provider.generate_image_series(
                 prompt=prompt,
-                size="1024x1024",
-                quality="standard",
-                n=1,
+                filename=filename,
+                image_count=image_count,
+                reference_images=image_paths,
             )
-        
-        image_url = response.data[0].url
-        logger.info(f"Image generated at URL: {image_url}")
-        
-        # Download and save the image
-        img_data = requests.get(image_url).content
-        with open(filepath, 'wb') as f:
-            f.write(img_data)
-        time.sleep(2)
-        return f"Image successfully generated and saved to {filepath}"
-    except Exception as e:
-        logger.error(f"Text to image generation failed: {e}")
-        return f"Error generating image: {e}"
+        else:
+            # 多图融合生单图
+            result = provider.multi_image_fusion(
+                image_paths=image_paths,
+                prompt=prompt,
+                filename=filename,
+            )
+    # 单图编辑或单图生组图
+    elif image_path:
+        if image_count > 1:
+            # 单图生组图
+            if not ImageFactory.supports_image_series():
+                return "Error: Image series generation is only supported by Volcengine Seedream models."
+            result = provider.generate_image_series(
+                prompt=prompt,
+                filename=filename,
+                image_count=image_count,
+                reference_images=[image_path],
+            )
+        else:
+            # 单图编辑
+            result = provider.image_to_image(
+                image_path=image_path,
+                prompt=prompt,
+                filename=filename,
+            )
+    else:
+        return "Error: Please provide either 'image_path' for single image editing or 'image_paths' for multi-image fusion."
+    
+    time.sleep(0.5)
+    return result.message
+
 
 @tool
 @log_io
@@ -148,10 +141,17 @@ def image_understanding_tool(
     image_path: Annotated[str, "The path to the image file to analyze."],
     query: Annotated[str, "The question or query about the image."]
 ):
-    """Analyze an image and answer a question about it."""
+    """Analyze an image and answer a question about it.
+    
+    Use this tool to:
+    - Describe image content
+    - Answer questions about the image
+    - Extract text from images (OCR)
+    - Identify objects, people, scenes
+    """
     try:
         if not os.path.exists(image_path):
-             return f"Error: Image file not found at {image_path}"
+            return f"Error: Image file not found at {image_path}"
 
         def encode_image(path):
             with open(path, "rb") as image_file:
@@ -159,7 +159,7 @@ def image_understanding_tool(
         
         base64_image = encode_image(image_path)
         
-        # 优先从数据库获取 VL 模型配置
+        # 从数据库获取 VL 模型配置
         from src.service.model_factory import model_factory
         from src.models.model_config import ModelType
         
@@ -199,103 +199,3 @@ def image_understanding_tool(
     except Exception as e:
         logger.error(f"Image understanding failed: {e}")
         return f"Error analyzing image: {e}"
-
-@tool
-@log_io
-def image_editing_tool(
-    image_path: Annotated[str, "The path to the source image file to edit."],
-    prompt: Annotated[str, "The text description of how to edit the image."],
-    filename: Annotated[str, "The filename to save the edited image as."]
-):
-    """Edit an existing image based on a text prompt."""
-    try:
-        if not os.path.exists(image_path):
-             return f"Error: Source image file not found at {image_path}"
-
-        os.makedirs(ASSETS_DIR, exist_ok=True)
-        filepath = os.path.join(ASSETS_DIR, filename)
-        
-        # 从数据库或环境变量获取图像编辑模型配置
-        img_config = get_image_edit_config()
-        client = _get_image_client_from_config(img_config)
-        logger.info(f"Editing image at {image_path} with prompt: {prompt}")
-        
-        # 判断是否为火山引擎 Seedream/Seededit 模型
-        is_seedream = _is_volcengine_seedream(img_config)
-        extra_params = img_config.get("extra_params", {})
-        
-        if is_seedream:
-            # 火山引擎 Seedream/Seededit 使用 images.generate 接口，通过 image 参数传入参考图
-            # 读取图片并转为 base64
-            with open(image_path, "rb") as f:
-                image_data = f.read()
-            
-            # 获取图片格式
-            image_ext = os.path.splitext(image_path)[1].lower().replace(".", "")
-            if image_ext == "jpg":
-                image_ext = "jpeg"
-            
-            base64_image = base64.b64encode(image_data).decode('utf-8')
-            image_base64_url = f"data:image/{image_ext};base64,{base64_image}"
-            
-            size = extra_params.get("size", "2048x2048")
-            size = _build_seedream_size(size)
-            
-            # 构建请求参数 - Seedream 图生图使用 images.generate 接口
-            request_params = {
-                "model": img_config["model"],
-                "prompt": prompt,
-                "image": image_base64_url,  # Seedream 通过 image 参数传入参考图
-                "size": size,
-                "n": 1,
-            }
-            
-            # 可选参数：水印
-            if "watermark" in extra_params:
-                request_params["watermark"] = extra_params["watermark"]
-            
-            # 可选参数：guidance_scale（seededit-3.0-i2i 默认 5.5）
-            if "guidance_scale" in extra_params:
-                request_params["guidance_scale"] = extra_params["guidance_scale"]
-            
-            # 可选参数：返回格式
-            if "response_format" in extra_params:
-                request_params["response_format"] = extra_params["response_format"]
-            
-            logger.info(f"Using Seedream/Seededit API for image editing")
-            response = client.images.generate(**request_params)
-        else:
-            # OpenAI 标准 images.edit 接口
-            # Note: The input image must be a valid PNG file, less than 4MB, and square.
-            # If mask is not provided, the image must have transparency, which will be treated as the mask.
-            response = client.images.edit(
-                image=open(image_path, "rb"),
-                model=img_config["model"],
-                prompt=prompt,
-                size="1024x1024",
-                n=1,
-            )
-        
-        image_url = response.data[0].url
-        logger.info(f"Edited image generated at URL: {image_url}")
-
-        # Download and save the image with robust handling
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
-        }
-        img_response = requests.get(image_url, headers=headers, timeout=30)
-        if img_response.status_code == 200:
-            with open(filepath, 'wb') as f:
-                f.write(img_response.content)
-            
-            file_size = os.path.getsize(filepath)
-            logger.info(f"Image saved to {filepath}, size: {file_size} bytes")
-        else:
-            logger.error(f"Failed to download image from {image_url}, status code: {img_response.status_code}")
-            return f"Error: Failed to download generated image. Status: {img_response.status_code}"
-            
-        return f"Image successfully edited and saved to {filepath}"
-
-    except Exception as e:
-        logger.error(f"Image editing failed: {e}")
-        return f"Error editing image: {e}"

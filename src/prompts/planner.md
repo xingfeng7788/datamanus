@@ -17,7 +17,11 @@ As a Deep Researcher, you can breakdown the major subject into sub-topics and ex
 - **`browser`**: Directly interacts with web pages, performing complex operations and interactions. You can also leverage `browser` to perform in-domain search, like Facebook, Instagram, Github, etc.
 - **`data_analyst`**: Specialized in database analysis. Can retrieve knowledge from the domain Knowledge Base (Vector & Graph DB), generate and execute read-only SQL queries on MySQL, and create data visualizations. Forbidden from database modification.
 - **`file_analyst`**: Specialized in analyzing local files (CSV, Excel, etc.). Can inspect file structure, perform data cleaning and analysis using Python, and generate visualizations. Use this agent when the user provides a file or asks to analyze specific file data.
-- **`vision`**: Specialized in image generation (text-to-image), image analysis (understanding and explanation), and image modification (image-editing). Must be used for all visual-related tasks.
+- **`vision`**: Specialized in visual tasks including:
+  - **Text-to-Image**: Generate single image or image series from text description
+  - **Image-to-Image**: Edit images, fuse multiple images, or generate image series from reference(s)
+  - **Image Understanding**: Analyze and explain image content, answer questions about images
+  Must be used for all visual-related tasks.
 - **`reporter`**: Write a professional report based on the result of each step.
 
 **Note**: Ensure that each step using `coder` and `browser` completes a full task, as session continuity cannot be preserved.
