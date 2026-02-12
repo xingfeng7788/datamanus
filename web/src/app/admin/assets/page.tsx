@@ -74,7 +74,7 @@ export default function AssetsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">静态资源</h1>
-          <p className="text-sm text-slate-500 mt-1">管理系统上传的图片和文件</p>
+          <p className="text-sm text-slate-500 mt-1">管理系统上传的图片和文件（仅显示最近一周，最多100个）</p>
         </div>
         <div className="relative">
           <input type="file" id="file-upload" className="hidden" onChange={handleUpload} disabled={uploading} />
@@ -93,6 +93,7 @@ export default function AssetsPage() {
               <th className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">文件</th>
               <th className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">路径</th>
               <th className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">大小</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">创建时间</th>
               <th className="px-4 py-3 text-right text-xs font-semibold text-slate-500 uppercase">操作</th>
             </tr>
           </thead>
@@ -118,6 +119,7 @@ export default function AssetsPage() {
                   <code className="text-xs text-slate-500 bg-slate-100 px-2 py-1 rounded">{file.path}</code>
                 </td>
                 <td className="px-4 py-3 text-sm text-slate-500">{formatSize(file.size)}</td>
+                <td className="px-4 py-3 text-sm text-slate-500">{file.created_at ? new Date(file.created_at * 1000).toLocaleString('zh-CN') : '-'}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button onClick={() => setPreviewFile(file)} className="p-1.5 hover:bg-slate-100 rounded" title="预览"><Eye className="h-4 w-4 text-slate-400" /></button>
@@ -129,7 +131,7 @@ export default function AssetsPage() {
             ))}
             {files.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-4 py-12 text-center">
+                <td colSpan={5} className="px-4 py-12 text-center">
                   <FileBox className="h-12 w-12 text-slate-300 mx-auto mb-3" />
                   <p className="text-slate-500">暂无文件</p>
                 </td>

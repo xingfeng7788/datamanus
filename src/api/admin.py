@@ -244,21 +244,47 @@ class AssetFile(BaseModel):
     name: str
     size: int
     path: str
+    created_at: float  # 创建时间戳
 
 @router.get("/assets", response_model=List[AssetFile])
 def list_assets(_: User = Depends(get_admin_user)):
+    """获取静态资源列表，按创建时间倒序，只展示最近一周，最多100个"""
+    import time
+    
     files = []
     abs_assets_dir = os.path.abspath(ASSETS_DIR)
     if not os.path.exists(abs_assets_dir):
         return []
 
+    # 一周前的时间戳
+    one_week_ago = time.time() - 7 * 24 * 60 * 60
+
     for root, _, filenames in os.walk(abs_assets_dir):
         for filename in filenames:
             filepath = os.path.join(root, filename)
             rel_path = os.path.relpath(filepath, abs_assets_dir)
-            size = os.path.getsize(filepath)
-            files.append(AssetFile(name=filename, size=size, path=rel_path))
-    return files
+            
+            try:
+                stat = os.stat(filepath)
+                created_at = stat.st_ctime  # 创建时间
+                size = stat.st_size
+                
+                # 只保留最近一周的文件
+                if created_at >= one_week_ago:
+                    files.append(AssetFile(
+                        name=filename, 
+                        size=size, 
+                        path=rel_path,
+                        created_at=created_at
+                    ))
+            except OSError:
+                continue
+    
+    # 按创建时间倒序排序
+    files.sort(key=lambda x: x.created_at, reverse=True)
+    
+    # 最多返回100个
+    return files[:100]
 
 
 @router.post("/assets")
