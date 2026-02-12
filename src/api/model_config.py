@@ -425,17 +425,36 @@ async def test_model_config(
                     base_url=provider.base_url,
                 )
             
-            response = await client.chat.completions.create(
-                model=config.model_name,
-                messages=[{"role": "user", "content": "Hello, this is a test. Reply with 'OK'."}],
-                max_tokens=10,
-            )
-            
-            return {
-                "status": "success",
-                "message": "连接成功",
-                "response": response.choices[0].message.content if response.choices else "No response"
-            }
+            # 推理模型通常只支持流式模式
+            if config.model_type == ModelType.REASONING:
+                response_text = ""
+                stream = await client.chat.completions.create(
+                    model=config.model_name,
+                    messages=[{"role": "user", "content": "Hello, this is a test. Reply with 'OK'."}],
+                    max_tokens=10,
+                    stream=True,
+                )
+                async for chunk in stream:
+                    if chunk.choices and chunk.choices[0].delta.content:
+                        response_text += chunk.choices[0].delta.content
+                
+                return {
+                    "status": "success",
+                    "message": "连接成功",
+                    "response": response_text or "No response"
+                }
+            else:
+                response = await client.chat.completions.create(
+                    model=config.model_name,
+                    messages=[{"role": "user", "content": "Hello, this is a test. Reply with 'OK'."}],
+                    max_tokens=10,
+                )
+                
+                return {
+                    "status": "success",
+                    "message": "连接成功",
+                    "response": response.choices[0].message.content if response.choices else "No response"
+                }
         
         elif config.model_type == ModelType.EMBEDDING:
             # 测试嵌入模型
@@ -456,6 +475,250 @@ async def test_model_config(
                 "message": "连接成功",
                 "dims": len(response.data[0].embedding) if response.data else 0
             }
+        
+        elif config.model_type == ModelType.IMAGE_GEN:
+            # 测试图像生成模型
+            from src.service.image.factory import ImageFactory
+            
+            img_config = {
+                "model": config.model_name,
+                "base_url": provider.base_url,
+                "api_key": provider.api_key,
+                "provider_type": provider.provider_type,
+                "extra_params": config.extra_params or {},
+            }
+            
+            img_provider = ImageFactory.get_image_gen_provider(img_config)
+            if not img_provider:
+                return {
+                    "status": "error",
+                    "message": "无法创建图像服务提供者"
+                }
+            
+            import uuid
+            import os
+            test_filename = f"_test_{uuid.uuid4().hex[:8]}.png"
+            result = img_provider.text_to_image(
+                prompt="A simple red circle on white background, minimal, test image",
+                filename=test_filename,
+                image_count=1,
+                size="512x512",
+            )
+            
+            # 清理测试文件
+            for f in result.saved_files:
+                if os.path.exists(f):
+                    os.remove(f)
+            
+            if result.success:
+                return {
+                    "status": "success",
+                    "message": "连接成功，图像生成测试通过"
+                }
+            else:
+                return {
+                    "status": "error",
+                    "message": f"测试失败: {result.error}"
+                }
+        
+        elif config.model_type == ModelType.IMAGE_EDIT:
+            # 测试图像编辑模型
+            from src.service.image.factory import ImageFactory
+            import os
+            import uuid
+            
+            # 使用项目根目录的测试图片
+            test_input_image = "demo-pic.jpg"
+            if not os.path.exists(test_input_image):
+                return {
+                    "status": "warning",
+                    "message": "测试图片 demo-pic.jpg 不存在，跳过实际调用测试"
+                }
+            
+            img_config = {
+                "model": config.model_name,
+                "base_url": provider.base_url,
+                "api_key": provider.api_key,
+                "provider_type": provider.provider_type,
+                "extra_params": config.extra_params or {},
+            }
+            
+            img_provider = ImageFactory.get_image_edit_provider(img_config)
+            if not img_provider:
+                return {
+                    "status": "error",
+                    "message": "无法创建图像服务提供者"
+                }
+            
+            test_filename = f"_test_{uuid.uuid4().hex[:8]}.png"
+            result = img_provider.image_to_image(
+                image_path=test_input_image,
+                prompt="Add a subtle warm filter to the image",
+                filename=test_filename,
+            )
+            
+            # 清理测试文件
+            for f in result.saved_files:
+                if os.path.exists(f):
+                    os.remove(f)
+            
+            if result.success:
+                return {
+                    "status": "success",
+                    "message": "连接成功，图像编辑测试通过"
+                }
+            else:
+                return {
+                    "status": "error",
+                    "message": f"测试失败: {result.error}"
+                }
+        
+        elif config.model_type == ModelType.VIDEO_T2V:
+            # 测试文生视频模型 - 完整测试视频生成
+            from src.service.video.factory import VideoFactory
+            import uuid
+            import os
+            
+            video_config = {
+                "model": config.model_name,
+                "base_url": provider.base_url,
+                "api_key": provider.api_key,
+                "provider_type": provider.provider_type,
+                "extra_params": config.extra_params or {},
+            }
+            
+            video_provider = VideoFactory.get_t2v_provider(video_config)
+            if not video_provider:
+                return {
+                    "status": "error",
+                    "message": "无法创建视频服务提供者"
+                }
+            
+            test_filename = f"_test_{uuid.uuid4().hex[:8]}.mp4"
+            result = video_provider.text_to_video(
+                prompt="A simple test video with gentle motion",
+                filename=test_filename,
+                duration=5,
+            )
+            
+            # 清理测试文件
+            if result.video_path and os.path.exists(result.video_path):
+                os.remove(result.video_path)
+            
+            if result.success:
+                return {
+                    "status": "success",
+                    "message": f"连接成功，视频生成测试通过 (task_id: {result.task_id})"
+                }
+            else:
+                return {
+                    "status": "error",
+                    "message": f"测试失败: {result.error}"
+                }
+        
+        elif config.model_type == ModelType.VIDEO_I2V:
+            # 测试图生视频模型 - 完整测试视频生成
+            import os
+            import uuid
+            
+            test_input_image = "demo-pic.jpg"
+            if not os.path.exists(test_input_image):
+                return {
+                    "status": "warning",
+                    "message": "测试图片 demo-pic.jpg 不存在，跳过实际调用测试"
+                }
+            
+            from src.service.video.factory import VideoFactory
+            
+            video_config = {
+                "model": config.model_name,
+                "base_url": provider.base_url,
+                "api_key": provider.api_key,
+                "provider_type": provider.provider_type,
+                "extra_params": config.extra_params or {},
+            }
+            
+            video_provider = VideoFactory.get_i2v_provider(video_config)
+            if not video_provider:
+                return {
+                    "status": "error",
+                    "message": "无法创建视频服务提供者"
+                }
+            
+            test_filename = f"_test_{uuid.uuid4().hex[:8]}.mp4"
+            result = video_provider.image_to_video(
+                prompt="A simple test video with gentle motion",
+                filename=test_filename,
+                first_frame_path=test_input_image,
+                duration=5,
+            )
+            
+            # 清理测试文件
+            if result.video_path and os.path.exists(result.video_path):
+                os.remove(result.video_path)
+            
+            if result.success:
+                return {
+                    "status": "success",
+                    "message": f"连接成功，视频生成测试通过 (task_id: {result.task_id})"
+                }
+            else:
+                return {
+                    "status": "error",
+                    "message": f"测试失败: {result.error}"
+                }
+        
+        elif config.model_type == ModelType.VIDEO_R2V:
+            # 测试参考生视频模型 - 完整测试视频生成
+            import os
+            import uuid
+            
+            test_input_image = "demo-pic.jpg"
+            if not os.path.exists(test_input_image):
+                return {
+                    "status": "warning",
+                    "message": "测试图片 demo-pic.jpg 不存在，跳过实际调用测试"
+                }
+            
+            from src.service.video.factory import VideoFactory
+            
+            video_config = {
+                "model": config.model_name,
+                "base_url": provider.base_url,
+                "api_key": provider.api_key,
+                "provider_type": provider.provider_type,
+                "extra_params": config.extra_params or {},
+            }
+            
+            video_provider = VideoFactory.get_r2v_provider(video_config)
+            if not video_provider:
+                return {
+                    "status": "error",
+                    "message": "无法创建视频服务提供者"
+                }
+            
+            test_filename = f"_test_{uuid.uuid4().hex[:8]}.mp4"
+            result = video_provider.reference_to_video(
+                prompt="A simple test video with gentle motion",
+                filename=test_filename,
+                reference_paths=[test_input_image],
+                duration=5,
+            )
+            
+            # 清理测试文件
+            if result.video_path and os.path.exists(result.video_path):
+                os.remove(result.video_path)
+            
+            if result.success:
+                return {
+                    "status": "success",
+                    "message": f"连接成功，视频生成测试通过 (task_id: {result.task_id})"
+                }
+            else:
+                return {
+                    "status": "error",
+                    "message": f"测试失败: {result.error}"
+                }
         
         else:
             # 其他类型暂不支持测试
