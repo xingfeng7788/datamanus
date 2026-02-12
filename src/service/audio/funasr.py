@@ -29,7 +29,7 @@ class FunASRProvider(ASRProvider):
                     "mode": "offline",
                     "chunk_size": [5, 10, 5],
                     "chunk_interval": 10,
-                    "wav_name": "langmanus",
+                    "wav_name": "datamanus",
                     "is_speaking": True,
                     "itn": True,
                 }

@@ -10,12 +10,12 @@ services:
       - MYSQL_PORT=3306
       - MYSQL_USER=root
       - MYSQL_PASSWORD=password
-      - MYSQL_DATABASE=langmanus
+      - MYSQL_DATABASE=datamanus
       - META_MYSQL_HOST=db
       - META_MYSQL_PORT=3306
       - META_MYSQL_USER=root
       - META_MYSQL_PASSWORD=password
-      - META_MYSQL_DATABASE=langmanus
+      - META_MYSQL_DATABASE=datamanus
       - GRAPH_DB_URL=bolt://neo4j:7687
       - GRAPH_DB_USER=neo4j
       - GRAPH_DB_PASSWORD=password
@@ -46,7 +46,7 @@ services:
     restart: always
     environment:
       - MYSQL_ROOT_PASSWORD=password
-      - MYSQL_DATABASE=langmanus
+      - MYSQL_DATABASE=datamanus
     ports:
       - "3306:3306"
     volumes:

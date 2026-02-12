@@ -42,13 +42,13 @@ export function InputBox({
 
   const saveConfig = useCallback(() => {
     localStorage.setItem(
-      "langmanus.config.inputbox",
+      "datamanus.config.inputbox",
       JSON.stringify({ deepThinkingMode, searchBeforePlanning }),
     );
   }, [deepThinkingMode, searchBeforePlanning]);
 
   useEffect(() => {
-    const config = localStorage.getItem("langmanus.config.inputbox");
+    const config = localStorage.getItem("datamanus.config.inputbox");
     if (config) {
       const { deepThinkingMode, searchBeforePlanning } = JSON.parse(config);
       setDeepThinkMode(deepThinkingMode);

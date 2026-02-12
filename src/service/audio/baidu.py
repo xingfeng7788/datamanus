@@ -51,7 +51,7 @@ class BaiduASR(ASRProvider, BaiduAudioBase):
                 "format": voice_format if voice_format in ["pcm", "wav", "amr"] else "wav",
                 "rate": sample_rate,
                 "channel": 1,
-                "cuid": "langmanus_agent",
+                "cuid": "datamanus_agent",
                 "token": token,
                 "speech": base64_audio,
                 "len": len(audio_data),
@@ -95,7 +95,7 @@ class BaiduTTS(TTSProvider, BaiduAudioBase):
             params = {
                 "tex": text,
                 "tok": token,
-                "cuid": "langmanus_agent",
+                "cuid": "datamanus_agent",
                 "ctp": 1,
                 "lan": "zh",
                 "per": per,
