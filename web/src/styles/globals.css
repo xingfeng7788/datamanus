@@ -32,6 +32,41 @@
     animation: pulse-glow 2s ease-in-out infinite;
   }
 
+  /* 浮动动画 */
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+
+  .animate-float {
+    animation: float 3s ease-in-out infinite;
+  }
+
+  /* 闪烁动画 */
+  @keyframes shimmer {
+    0% {
+      background-position: -1000px 0;
+    }
+    100% {
+      background-position: 1000px 0;
+    }
+  }
+
+  .animate-shimmer {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.4) 50%,
+      transparent 100%
+    );
+    background-size: 1000px 100%;
+    animation: shimmer 2s infinite;
+  }
+
   /* 隐藏滚动条 */
   .no-scrollbar::-webkit-scrollbar {
     display: none;
@@ -165,4 +200,19 @@ textarea {
   tr:last-child td {
     @apply border-b-0;
   }
+}
+
+/* Skill Card Tooltip */
+.skill-card-tooltip .ant-tooltip-inner {
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(10px);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  max-width: 250px;
+}
+
+.skill-card-tooltip .ant-tooltip-arrow-content {
+  background: rgba(0, 0, 0, 0.85);
 }
