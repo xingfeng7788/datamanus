@@ -75,7 +75,7 @@ dependencies = [
     "yacs==0.1.8",
     "statsmodels>=0.14.6",
     "pmdarima>=2.1.1",
-    "psycopg2-binary>=2.9.11",
+    "psycopg2-binary==2.9.9",
     "volcengine-python-sdk[ark]>=5.0.9",
 ]
 

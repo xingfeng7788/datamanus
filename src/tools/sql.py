@@ -1,5 +1,6 @@
 import logging
 import json
+import traceback
 from typing import Annotated, List, Optional
 from langchain_core.tools import tool
 from sqlalchemy import create_engine, text, inspect
@@ -49,7 +50,7 @@ def get_engine(db_id: Optional[int] = None):
             if config.db_type == "mysql":
                 conn_str = f"mysql+pymysql://{config.username}:{config.password}@{config.host}:{config.port}/{config.database}"
             elif config.db_type == "postgresql":
-                conn_str = f"postgresql://{config.username}:{config.password}@{config.host}:{config.port}/{config.database}"
+                conn_str = f"postgresql+psycopg2://{config.username}:{config.password}@{config.host}:{config.port}/{config.database}"
                 if config.schema:
                     connect_args["options"] = f"-c search_path={config.schema}"
             else:
@@ -135,6 +136,7 @@ def execute_sql_tool(
             else:
                 return "Query executed successfully, but no rows were returned."
     except Exception as e:
+        logger.error(traceback.format_exc())
         logger.error(f"SQL Execution failed: {e}")
         return f"Error: {e}"
 
