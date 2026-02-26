@@ -8,9 +8,9 @@ interface QuickPromptsProps {
 
 export function QuickPrompts({ onPromptClick, className }: QuickPromptsProps) {
   const prompts = [
-    { text: "搜索最新的 AI 技术趋势", icon: "🔍" },
-    { text: "生成一张科技感的背景图", icon: "🎨" },
-    { text: "查询数据库中的销售数据", icon: "💾" },
+    { text: "搜索Openclaw最新动向以及技术趋势", icon: "🔍" },
+    { text: "生成一张科技感的图片", icon: "🎨" },
+    { text: "查询近半年的销售额数据", icon: "💾" },
   ];
 
   return (

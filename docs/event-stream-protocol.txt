@@ -1,0 +1,264 @@
+# Event Stream Protocol
+
+DataManus uses the standard [Server-Sent Events (SSE)](https://www.w3.org/TR/eventsource/) protocol to stream real-time workflow execution events to the client.
+
+## Event Flow
+
+A typical workflow execution produces events in the following sequence:
+
+1. `start_of_workflow` - Workflow begins
+2. `start_of_agent` - Agent starts execution
+3. `start_of_llm` - LLM begins processing
+4. `message` (multiple) - Streaming LLM response chunks
+5. `end_of_llm` - LLM completes
+6. `tool_call` (optional) - Tool invocation
+7. `tool_call_result` (optional) - Tool execution result
+8. `end_of_agent` - Agent completes
+9. Steps 2-8 may repeat for multiple agents
+10. `end_of_workflow` - Workflow completes with final messages
+
+## Event Types
+
+### Workflow Events
+
+#### Start of Workflow
+Emitted when a new workflow begins execution.
+
+```yaml
+event: start_of_workflow
+data: {
+    "workflow_id": "97d61774-f35a-4223-a4d2-11aef3dad074",
+    "input": [
+        {
+            "role": "user",
+            "content": "搜索一下南京的人口和上海的人口，然后将它们相乘"
+        }
+    ]
+}
+```
+
+#### End of Workflow
+Emitted when the workflow completes, includes the full conversation history.
+
+```yaml
+event: end_of_workflow
+data: {
+    "workflow_id": "97d61774-f35a-4223-a4d2-11aef3dad074",
+    "messages": [
+        {
+            "role": "user",
+            "content": "搜索一下南京的人口和上海的人口"
+        },
+        {
+            "role": "assistant",
+            "content": "根据搜索结果..."
+        }
+    ]
+}
+```
+
+### Agent Events
+
+#### Start of Agent
+Emitted when an agent begins execution. Agent names include: `planner`, `coordinator`, `researcher`, `coder`, `browser`, `data_analyst`, `file_analyst`, `vision`.
+
+```yaml
+event: start_of_agent
+data: {
+    "agent_id": "97d61774-f35a-4223-a4d2-11aef3dad074_researcher_2",
+    "agent_name": "researcher"
+}
+```
+
+#### End of Agent
+Emitted when an agent completes execution.
+
+```yaml
+event: end_of_agent
+data: {
+    "agent_id": "97d61774-f35a-4223-a4d2-11aef3dad074_researcher_2",
+    "agent_name": "researcher"
+}
+```
+
+### LLM Events
+
+#### Start of LLM
+Emitted when the LLM begins processing for an agent.
+
+```yaml
+event: start_of_llm
+data: {
+    "agent_name": "researcher"
+}
+```
+
+#### Message (Streaming)
+Emitted multiple times during LLM response generation. Each event contains a delta (chunk) of the response.
+
+**Standard Content:**
+```yaml
+event: message
+data: {
+    "message_id": "run-300be996-d9f9-44c0-8358-ebf3adf85568",
+    "delta": {
+        "content": "Hello, "
+    }
+}
+```
+
+**Reasoning Content (for models with reasoning capabilities):**
+```yaml
+event: message
+data: {
+    "message_id": "run-300be996-d9f9-44c0-8358-ebf3adf85568",
+    "delta": {
+        "reasoning_content": "Let me think about this..."
+    }
+}
+```
+
+#### End of LLM
+Emitted when the LLM completes processing.
+
+```yaml
+event: end_of_llm
+data: {
+    "agent_name": "researcher"
+}
+```
+
+### Tool Events
+
+#### Tool Call
+Emitted when an agent invokes a tool. The `tool_call_id` format is: `{workflow_id}_{agent_name}_{tool_name}_{run_id}`.
+
+```yaml
+event: tool_call
+data: {
+    "tool_call_id": "97d61774-f35a-4223-a4d2-11aef3dad074_researcher_tavily_search_261b0eb5-3a66-917d-08c9-9a11a762ffd51",
+    "tool_name": "tavily_search",
+    "tool_input": {
+        "query": "2025 上海人口"
+    }
+}
+```
+
+#### Tool Call Result
+Emitted when a tool execution completes successfully.
+
+```yaml
+event: tool_call_result
+data: {
+    "tool_call_id": "97d61774-f35a-4223-a4d2-11aef3dad074_researcher_tavily_search_261b0eb5-3a66-917d-08c9-9a11a762ffd51",
+    "tool_name": "tavily_search",
+    "tool_result": "[{\"title\": \"上海市人民政府...\", \"url\": \"https://...\", \"content\": \"...\"}]"
+}
+```
+
+### Metadata Events
+
+#### Metadata
+Emitted to provide additional context, such as conversation ID.
+
+```yaml
+event: metadata
+data: {
+    "conversation_id": 123
+}
+```
+
+### Report Events (Reserved)
+
+The following events are defined in the type system but not currently emitted by the backend. They are reserved for future report generation features.
+
+#### Start of Report
+```yaml
+event: start_of_report
+data: {
+    "report_id": "1234567890_report"
+}
+```
+
+#### End of Report
+```yaml
+event: end_of_report
+data: {
+    "report_id": "1234567890_report"
+}
+```
+
+## Implementation Notes
+
+### Backend (Python)
+- Events are generated in `src/service/workflow_service.py` using LangGraph's `astream_events` API
+- The workflow uses a multi-agent architecture with coordinator-based routing
+- Streaming is handled via `sse_starlette.sse.EventSourceResponse` in `src/api/app.py`
+
+### Frontend (TypeScript)
+- Event types are defined in `web/src/core/api/types.ts`
+- Workflow execution is managed by `WorkflowEngine` in `web/src/core/workflow/WorkflowEngine.ts`
+- The engine processes events to build a structured workflow representation with steps and tasks
+
+### Special Behaviors
+
+**Coordinator Caching:**
+The coordinator agent implements message caching to avoid showing intermediate handoff messages. Messages are buffered until:
+- The cache reaches `MAX_CACHE_SIZE` (10 messages)
+- The workflow completes
+- A "handoff" keyword is detected (messages are suppressed)
+
+**Tool Execution:**
+Tools are only invoked by team member agents (not planner/coordinator). Tool events include the full execution context in the `tool_call_id`.
+
+## Example Complete Flow
+
+```yaml
+event: start_of_workflow
+data: {"workflow_id": "abc-123", "input": [{"role": "user", "content": "Search for Python tutorials"}]}
+
+event: start_of_agent
+data: {"agent_id": "abc-123_planner_1", "agent_name": "planner"}
+
+event: start_of_llm
+data: {"agent_name": "planner"}
+
+event: message
+data: {"message_id": "run-xyz", "delta": {"content": "I'll help you search..."}}
+
+event: end_of_llm
+data: {"agent_name": "planner"}
+
+event: end_of_agent
+data: {"agent_id": "abc-123_planner_1", "agent_name": "planner"}
+
+event: start_of_agent
+data: {"agent_id": "abc-123_researcher_2", "agent_name": "researcher"}
+
+event: start_of_llm
+data: {"agent_name": "researcher"}
+
+event: end_of_llm
+data: {"agent_name": "researcher"}
+
+event: tool_call
+data: {"tool_call_id": "abc-123_researcher_tavily_search_1", "tool_name": "tavily_search", "tool_input": {"query": "Python tutorials"}}
+
+event: tool_call_result
+data: {"tool_call_id": "abc-123_researcher_tavily_search_1", "tool_name": "tavily_search", "tool_result": "[...]"}
+
+event: start_of_llm
+data: {"agent_name": "researcher"}
+
+event: message
+data: {"message_id": "run-def", "delta": {"content": "Found several tutorials..."}}
+
+event: end_of_llm
+data: {"agent_name": "researcher"}
+
+event: end_of_agent
+data: {"agent_id": "abc-123_researcher_2", "agent_name": "researcher"}
+
+event: end_of_workflow
+data: {"workflow_id": "abc-123", "messages": [{"role": "user", "content": "..."}, {"role": "assistant", "content": "..."}]}
+```

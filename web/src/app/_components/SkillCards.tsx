@@ -61,35 +61,35 @@ export function SkillCards({ onSkillClick }: SkillCardsProps) {
       title: "联网搜索",
       description: "使用 Tavily 搜索引擎实时搜索互联网信息，获取最新资讯和数据",
       gradient: "from-emerald-500 via-teal-600 to-cyan-600",
-      prompt: "帮我搜索最新的技术资讯",
+      prompt: "帮我搜索关于Langchain以及大模型发展最新的技术资讯",
     },
     {
       icon: <FileSearchOutlined />,
       title: "网页爬取",
       description: "使用 Crawl4AI/Firecrawl 爬取网页内容，提取结构化数据和信息",
       gradient: "from-blue-500 via-indigo-600 to-purple-600",
-      prompt: "帮我爬取网页内容并分析",
+      prompt: "在B站帮我搜索下Openclaw的视频教程",
     },
     {
       icon: <CodeOutlined />,
       title: "代码执行",
       description: "执行 Python 代码和 Bash 命令，进行数据处理和系统操作",
       gradient: "from-blue-500 via-blue-600 to-indigo-600",
-      prompt: "帮我执行 Python 代码进行数据处理",
+      prompt: "帮我用 Python 代码进行一个数据运算",
     },
     {
       icon: <DatabaseOutlined />,
       title: "数据库查询",
       description: "连接多种数据库（MySQL、PostgreSQL 等），执行 SQL 查询和数据导出",
       gradient: "from-slate-500 via-gray-600 to-zinc-600",
-      prompt: "帮我查询数据库并分析数据",
+      prompt: "帮我查询下最近半年卖的最好的产品是那个",
     },
     {
       icon: <BarChartOutlined />,
       title: "数据可视化",
       description: "基于数据自动生成各类图表（折线图、柱状图、散点图等）",
       gradient: "from-purple-500 via-purple-600 to-pink-600",
-      prompt: "帮我创建数据可视化图表",
+      prompt: "最近一年每个月的销售额分布，用折线图展示",
     },
     {
       icon: <FileSearchOutlined />,
@@ -124,7 +124,7 @@ export function SkillCards({ onSkillClick }: SkillCardsProps) {
       title: "文生视频",
       description: "根据文本描述生成视频（火山引擎 Seedance、阿里云万相）",
       gradient: "from-violet-500 via-purple-600 to-indigo-600",
-      prompt: "帮我根据描述生成视频",
+      prompt: "帮我生成一段小猫和小狗戏耍的视频",
     },
     {
       icon: <VideoCameraOutlined />,
@@ -150,12 +150,6 @@ export function SkillCards({ onSkillClick }: SkillCardsProps) {
         transition={{ duration: 0.6 }}
         className="mb-6 text-center"
       >
-        <h2 className="mb-2 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-2xl font-bold text-transparent">
-          ✨ 探索强大功能
-        </h2>
-        <p className="text-gray-600 text-sm">
-          选择一个技能开始，或直接在下方输入您的需求
-        </p>
       </motion.div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
