@@ -146,7 +146,7 @@ export default function HomePage() {
                 </motion.div>
 
                 {/* 技能卡片 */}
-                <SkillCards onSkillClick={handleSkillClick} />
+                {/*<SkillCards onSkillClick={handleSkillClick} />*/}
               </div>
             ) : (
               <>
