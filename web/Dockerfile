@@ -9,8 +9,8 @@ WORKDIR /app
 
 # Install dependencies only when needed
 FROM base AS deps
-COPY web/package.json web/pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile --registry=https://registry.npmmirror.com
+COPY web/package.json ./
+RUN pnpm install --registry=https://registry.npmmirror.com
 
 # Rebuild the source code only when needed
 FROM base AS builder
