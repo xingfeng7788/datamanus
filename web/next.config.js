@@ -36,6 +36,16 @@ const config = {
       test: /\.txt$/,
       use: "raw-loader",
     });
+    
+    // Handle node: protocol imports
+    config.resolve.fallback = {
+      ...config.resolve.fallback,
+      "node:diagnostics_channel": false,
+      "node:async_hooks": false,
+      "node:events": false,
+      "node:util": false,
+    };
+    
     return config;
   },
 };
